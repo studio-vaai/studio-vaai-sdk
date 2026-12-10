@@ -10,7 +10,7 @@ The package version identifies installed code; the API contract date identifies 
 
 **studio vaai GmbH**
 
-Freddie-Mercury-Straße 5, 80797 München, Germany.
+Von-der-Tann-Str. 6, 80539 München, Germany.
 
 Contact: [info@studio-vaai.com](mailto:info@studio-vaai.com) · [studio-vaai.com](https://studio-vaai.com).
 
