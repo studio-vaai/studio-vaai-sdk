@@ -36,7 +36,7 @@ final class StudioVaai {
   /// The key this shop's stored try-on session lives under.
   String get sessionKey => tryOnSessionKey(_config.baseUrl, _config.clientApiKey);
 
-  static const defaultBaseUrl = 'https://api.studio-vaai.com';
+  static const defaultBaseUrl = 'https://client-api.studio-vaai.com';
 
   /// Sends every request the core builds.
   final HttpTransport transport;

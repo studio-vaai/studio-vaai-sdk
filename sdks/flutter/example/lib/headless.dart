@@ -7,7 +7,7 @@
 //
 //   flutter run -d macos \
 //     --dart-define=STUDIO_VAAI_CLIENT_API_KEY=sv_client_... \
-//     --dart-define=STUDIO_VAAI_BASE_URL=https://api.studio-vaai.com \
+//     --dart-define=STUDIO_VAAI_BASE_URL=https://client-api.studio-vaai.com \
 //     --dart-define=STUDIO_VAAI_PRODUCT_ID=... \
 //     --dart-define=STUDIO_VAAI_PHOTO=/path/to/full-body-photo.jpg \
 //     --dart-define=STUDIO_VAAI_HEIGHT_CM=175

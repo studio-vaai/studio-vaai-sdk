@@ -58,7 +58,7 @@ pub trait HttpTransport: Send + Sync {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct ClientConfig {
-    /// `https://api.studio-vaai.com`, or another environment's.
+    /// `https://client-api.studio-vaai.com`, or another environment's.
     pub base_url: String,
     /// The shop's public client key (`sv_client_…`), sent as `X-Client-Api-Key`.
     pub client_api_key: String,

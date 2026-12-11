@@ -48,7 +48,7 @@ In Swift:
 final class URLSessionTransport: HttpTransport {
     func send(request: HttpRequest) async throws -> HttpResponse { /* URLSession.shared.data(for:) */ }
 }
-let client = ApiClient(config: ClientConfig(baseUrl: "https://api.studio-vaai.com", clientApiKey: key, clientName: "studio-vaai-swift"),
+let client = ApiClient(config: ClientConfig(baseUrl: "https://client-api.studio-vaai.com", clientApiKey: key, clientName: "studio-vaai-swift"),
                        transport: URLSessionTransport())
 let product = try await client.getProductDetails(productId: id)
 ```

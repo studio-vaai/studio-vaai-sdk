@@ -7,7 +7,7 @@
 //
 //   flutter run \
 //     --dart-define=STUDIO_VAAI_CLIENT_API_KEY=sv_client_... \
-//     --dart-define=STUDIO_VAAI_BASE_URL=https://api.studio-vaai.com \
+//     --dart-define=STUDIO_VAAI_BASE_URL=https://client-api.studio-vaai.com \
 //     --dart-define=STUDIO_VAAI_PRODUCT_ID=...
 //
 // STUDIO_VAAI_LOCALE (`en`, `de`, …) and STUDIO_VAAI_APPEARANCE (`dark`)

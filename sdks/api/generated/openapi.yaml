@@ -3059,6 +3059,6 @@ components:
       name: X-API-Key
       description: Identifies the shop with its public client API key (`sv_client_…`) in X-API-Key. No shopper session is required.
 servers:
-  - url: https://api.studio-vaai.com
+  - url: https://client-api.studio-vaai.com
     description: Live
     variables: {}

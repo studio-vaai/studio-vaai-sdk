@@ -11,7 +11,7 @@ one, it calls the API:
 ```sh
 flutter run -d <device> \
   --dart-define=STUDIO_VAAI_CLIENT_API_KEY=sv_client_... \
-  --dart-define=STUDIO_VAAI_BASE_URL=https://api.studio-vaai.com \
+  --dart-define=STUDIO_VAAI_BASE_URL=https://client-api.studio-vaai.com \
   --dart-define=STUDIO_VAAI_PRODUCT_ID=<product ID> \
   --dart-define=STUDIO_VAAI_LOCALE=de \
   --dart-define=STUDIO_VAAI_APPEARANCE=dark
