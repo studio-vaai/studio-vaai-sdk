@@ -8,7 +8,7 @@
     "types": [],
     "allowJs": true,
     "declaration": true,
-    "emitDeclarationOnly": true,
-    "noEmit": false
+    // Only build:web emits declarations. It then rewrites the generated UniFFI imports for consumers.
+    "noEmit": true
   }
 }

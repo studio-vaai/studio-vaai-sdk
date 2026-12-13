@@ -35,7 +35,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "vite build --config vite.lib.config.ts && rm -f tsconfig.tsbuildinfo && tsgo --emitDeclarationOnly && cem analyze",
+    "build": "vite build --config vite.lib.config.ts && rm -f tsconfig.tsbuildinfo && tsrs --emitDeclarationOnly && cem analyze",
     "clean": "rm -rf dist tsconfig.tsbuildinfo",
     "test": "vitest run --config ../../vitest.config.ts",
     "test:watch": "vitest --config ../../vitest.config.ts"

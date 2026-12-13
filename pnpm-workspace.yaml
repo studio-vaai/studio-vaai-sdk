@@ -1,9 +1,17 @@
 packages:
   - "sdks/*"
 
-# tsgo can't follow pnpm's default symlinked layout to find transitive types.
-# https://github.com/microsoft/typescript-go/pull/1902
+# Hoist transitive types used by the SDK and its consumers.
 nodeLinker: hoisted
+
+supportedArchitectures:
+  libc: [glibc, musl]
+
+# NixOS and Nix builds use glibc without a conventional Linux ELF loader.
+# Use the statically linked tsrs distributions on Linux.
+overrides:
+  "tsrs@7.1.0-rc.3>@tsrs/linux-x64-gnu": "npm:@tsrs/linux-x64-musl@7.1.0-rc.3"
+  "tsrs@7.1.0-rc.3>@tsrs/linux-arm64-gnu": "npm:@tsrs/linux-arm64-musl@7.1.0-rc.3"
 
 # Every version comes from the lockfile, which is resolved as a whole when it
 # changes; no release-age cooldown on top.

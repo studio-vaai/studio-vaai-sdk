@@ -22,7 +22,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "vite build && rm -f tsconfig.tsbuildinfo && tsgo --emitDeclarationOnly"
+    "build": "vite build && rm -f tsconfig.tsbuildinfo && tsrs --emitDeclarationOnly"
   },
   "dependencies": {
     "@studio-vaai/core": "workspace:*",

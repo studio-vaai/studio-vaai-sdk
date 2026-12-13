@@ -71,9 +71,8 @@ ubrn:
     git -C build/ubrn/src checkout -q {{ ubrn_rev }}
     cargo install -q --locked --path build/ubrn/src/crates/ubrn_cli --root build/ubrn
     (cd build/ubrn/src/runtimes/wasm && npm ci -s --ignore-scripts --no-audit --no-fund)
-    tsc=build/ubrn/src/runtimes/wasm/node_modules/.bin/tsc
-    $tsc -p build/ubrn/src/typescript/tsconfig.esm.json
-    $tsc -b build/ubrn/src/runtimes/wasm
+    pnpm exec tsrs -p build/ubrn/src/typescript/tsconfig.esm.json
+    pnpm exec tsrs -p build/ubrn/src/runtimes/wasm --types node
     for package in core:typescript wasm:runtimes/wasm; do
       name=${package%%:*} source=build/ubrn/src/${package#*:}
       mkdir -p build/node_modules/@ubjs/$name

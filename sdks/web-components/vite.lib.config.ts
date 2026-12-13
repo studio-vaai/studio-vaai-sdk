@@ -4,7 +4,7 @@ import { sbomInventory } from "../build-tools/sbom/vite/plugin";
 
 /**
  * Library build for `@studio-vaai/web-components` (`pnpm build`), the same pipeline as the other
- * SDK packages: Vite bundles relative imports into Node-ESM-portable JS, `tsgo
+ * SDK packages: Vite bundles relative imports into Node-ESM-portable JS, `tsrs
  * --emitDeclarationOnly` writes the `.d.ts` files.
  */
 export default defineConfig({

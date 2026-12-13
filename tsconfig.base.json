@@ -37,7 +37,7 @@
     "verbatimModuleSyntax": true, // implies "isolatedModules
 
     //========== Emitted files ==========
-    // tsc only typechecks, doesn't emit any files
+    // Source-only projects can opt out of composite declarations and keep incremental checks.
     "noEmit": false,
     "composite": true
   }

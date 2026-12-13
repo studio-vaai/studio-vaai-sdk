@@ -8,7 +8,7 @@
   "scripts": {
     "generate": "pnpm -r generate",
     "build": "pnpm -r --workspace-concurrency=1 build",
-    "typecheck": "tsgo -b",
+    "typecheck": "tsrs -b --fast",
     "lint": "oxlint --type-aware .",
     "fmt": "oxfmt .",
     "fmt:check": "oxfmt --check .",
@@ -17,12 +17,11 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
-    "@typescript/native-preview": "7.0.0-dev.20260707.2",
     "oxfmt": "^0.77.0",
     "oxlint": "1.92.0",
-    "oxlint-tsgolint": "^7.0.2006",
     "publint": "^0.3.25",
     "rollup-plugin-sbom": "5.0.1",
+    "tsrs": "7.1.0-rc.3",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
   },

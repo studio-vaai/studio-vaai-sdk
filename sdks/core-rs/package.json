@@ -31,7 +31,7 @@
   },
   "scripts": {
     "build": "just wasm && pnpm build:web",
-    "build:web": "node scripts/message-types.mts && vite build --config vite.config.ts && tsgo -p build/ubrn/src/typescript/tsconfig.esm.json --emitDeclarationOnly --declarationMap false --outDir dist/types/uniffi-runtime && tsgo --emitDeclarationOnly && node scripts/package-runtime-types.mts",
+    "build:web": "node scripts/message-types.mts && vite build --config vite.config.ts && tsrs -p build/ubrn/src/typescript/tsconfig.esm.json --emitDeclarationOnly --declarationMap false --outDir dist/types/uniffi-runtime && tsrs --noEmit false --emitDeclarationOnly && node scripts/package-runtime-types.mts",
     "test": "vitest run --config ../../vitest.config.ts test/"
   },
   "devDependencies": {
