@@ -1873,7 +1873,7 @@ components:
       name: X-Api-Version
       in: header
       required: false
-      description: Optional API compatibility version. The SDK sends `2026-11-05`.
+      description: The API version your integration was built against. A version the API does not support is refused as `unsupported-api-version`. Without the header, the current version applies. The SDK sends `2026-11-05`.
       schema:
         type: string
     ClientApiKeyHeader:
@@ -1923,6 +1923,7 @@ components:
           type: string
           enum:
             - invalid-request
+            - unsupported-api-version
             - client-api-key-required
             - client-api-key-header-invalid
             - client-api-key-malformed
@@ -2646,6 +2647,7 @@ components:
           type: string
           enum:
             - invalid-request
+            - unsupported-api-version
             - client-api-key-required
             - client-api-key-header-invalid
             - client-api-key-malformed
@@ -2883,6 +2885,7 @@ components:
           type: string
           enum:
             - invalid-request
+            - unsupported-api-version
             - client-api-key-required
             - client-api-key-header-invalid
             - client-api-key-malformed

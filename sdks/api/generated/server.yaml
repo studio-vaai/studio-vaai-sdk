@@ -57,6 +57,7 @@ paths:
                   - $ref: '#/components/schemas/InvalidBodyIdProblem'
                   - $ref: '#/components/schemas/InvalidProductIdProblem'
                   - $ref: '#/components/schemas/InvalidRequestProblem'
+                  - $ref: '#/components/schemas/UnsupportedApiVersionProblem'
         '401':
           description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
           headers:
@@ -240,7 +241,9 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/InvalidRequestProblem'
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidRequestProblem'
+                  - $ref: '#/components/schemas/UnsupportedApiVersionProblem'
         '401':
           description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
           headers:
@@ -346,7 +349,9 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/InvalidRequestProblem'
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidRequestProblem'
+                  - $ref: '#/components/schemas/UnsupportedApiVersionProblem'
         '401':
           description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
           headers:
@@ -467,6 +472,7 @@ paths:
                 anyOf:
                   - $ref: '#/components/schemas/InvalidProductIdProblem'
                   - $ref: '#/components/schemas/InvalidRequestProblem'
+                  - $ref: '#/components/schemas/UnsupportedApiVersionProblem'
         '401':
           description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
           headers:
@@ -613,6 +619,7 @@ paths:
                   - $ref: '#/components/schemas/InvalidBodyRevisionIdProblem'
                   - $ref: '#/components/schemas/InvalidProductIdProblem'
                   - $ref: '#/components/schemas/InvalidRequestProblem'
+                  - $ref: '#/components/schemas/UnsupportedApiVersionProblem'
         '401':
           description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
           headers:
@@ -744,6 +751,7 @@ paths:
                   - $ref: '#/components/schemas/ConsentRequiredProblem'
                   - $ref: '#/components/schemas/InvalidConsentHashProblem'
                   - $ref: '#/components/schemas/InvalidRequestProblem'
+                  - $ref: '#/components/schemas/UnsupportedApiVersionProblem'
         '401':
           description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
           headers:
@@ -857,6 +865,7 @@ paths:
                 anyOf:
                   - $ref: '#/components/schemas/InvalidSessionIdProblem'
                   - $ref: '#/components/schemas/InvalidRequestProblem'
+                  - $ref: '#/components/schemas/UnsupportedApiVersionProblem'
         '401':
           description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
           headers:
@@ -985,6 +994,7 @@ paths:
                 anyOf:
                   - $ref: '#/components/schemas/InvalidSessionIdProblem'
                   - $ref: '#/components/schemas/InvalidRequestProblem'
+                  - $ref: '#/components/schemas/UnsupportedApiVersionProblem'
         '401':
           description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
           headers:
@@ -1108,6 +1118,7 @@ paths:
                   - $ref: '#/components/schemas/InvalidImageMetadataProblem'
                   - $ref: '#/components/schemas/InvalidProductIdProblem'
                   - $ref: '#/components/schemas/InvalidRequestProblem'
+                  - $ref: '#/components/schemas/UnsupportedApiVersionProblem'
         '401':
           description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
           headers:
@@ -1267,6 +1278,7 @@ paths:
                 anyOf:
                   - $ref: '#/components/schemas/InvalidSessionIdProblem'
                   - $ref: '#/components/schemas/InvalidRequestProblem'
+                  - $ref: '#/components/schemas/UnsupportedApiVersionProblem'
         '401':
           description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
           headers:
@@ -1401,6 +1413,7 @@ paths:
                   - $ref: '#/components/schemas/InvalidSessionIdProblem'
                   - $ref: '#/components/schemas/InvalidContentTypeProblem'
                   - $ref: '#/components/schemas/InvalidRequestProblem'
+                  - $ref: '#/components/schemas/UnsupportedApiVersionProblem'
         '401':
           description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
           headers:
@@ -1555,6 +1568,7 @@ paths:
                   - $ref: '#/components/schemas/InvalidVariantIdProblem'
                   - $ref: '#/components/schemas/InvalidIdempotencyKeyProblem'
                   - $ref: '#/components/schemas/InvalidRequestProblem'
+                  - $ref: '#/components/schemas/UnsupportedApiVersionProblem'
         '401':
           description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
           headers:
@@ -1733,6 +1747,7 @@ paths:
                 anyOf:
                   - $ref: '#/components/schemas/InvalidTryOnIdProblem'
                   - $ref: '#/components/schemas/InvalidRequestProblem'
+                  - $ref: '#/components/schemas/UnsupportedApiVersionProblem'
         '401':
           description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
           headers:
@@ -1846,7 +1861,7 @@ components:
       name: X-Api-Version
       in: header
       required: false
-      description: The API version your integration was built against.
+      description: The API version your integration was built against. A version the API does not support is refused as `unsupported-api-version`. Without the header, the current version applies.
       schema:
         type: string
   schemas:
@@ -2744,6 +2759,18 @@ components:
       allOf:
         - $ref: '#/components/schemas/ProblemDetails'
       description: 'The size was refused for this body: `getSizeEvaluation` reports it as refused, or rendering found it too large. Offer `alternative`.'
+    UnsupportedApiVersionProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - unsupported-api-version
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: The API does not support the version in `X-Api-Version`. `detail` names the one it does.
     UnsupportedFileTypeProblem:
       type: object
       required:

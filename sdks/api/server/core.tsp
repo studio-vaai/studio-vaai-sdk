@@ -4,6 +4,8 @@ import "@typespec/openapi";
 using TypeSpec.Http;
 using TypeSpec.OpenAPI;
 
+// The API serves this version only and refuses every other `X-Api-Version`, also from installed
+// SDKs. Before a new date, the API must be able to serve both.
 @service(#{ title: "studio vaai Server API" })
 @OpenAPI.info(#{
   version: "2026-12-11",
@@ -54,6 +56,12 @@ namespace StudioVaaiServer {
   @doc("The request is malformed: a field is missing or has the wrong type, the JSON, a header or a parameter can't be read, or the API has no operation with this method and path. `detail` says which.")
   model InvalidRequestProblem extends ProblemDetails {
     kind: "invalid-request";
+  }
+
+  @error
+  @doc("The API does not support the version in `X-Api-Version`. `detail` names the one it does.")
+  model UnsupportedApiVersionProblem extends ProblemDetails {
+    kind: "unsupported-api-version";
   }
 
   @error
@@ -154,7 +162,7 @@ namespace StudioVaaiServer {
 
   /** Optional API compatibility version. */
   model ApiVersionHeader {
-    @doc("The API version your integration was built against.")
+    @doc("The API version your integration was built against. A version the API does not support is refused as `unsupported-api-version`. Without the header, the current version applies.")
     @example("2026-12-11")
     @header("X-Api-Version")
     apiVersion?: string;
@@ -166,6 +174,7 @@ namespace StudioVaaiServer {
    */
   alias AuthenticatedProblemResponses =
     | ProblemResponse<400, InvalidRequestProblem>
+    | ProblemResponse<400, UnsupportedApiVersionProblem>
     | SecretKeyUnauthorizedResponse
     | RateLimitedResponse
     | InternalServerErrorResponse

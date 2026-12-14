@@ -57,6 +57,8 @@ impl crate::runtime::WireModel for CookieSessionPreparation {
 pub enum SessionBadRequestProblemKind {
     /// `invalid-request`
     InvalidRequest,
+    /// `unsupported-api-version`
+    UnsupportedApiVersion,
     /// `client-api-key-required`
     ClientApiKeyRequired,
     /// `client-api-key-header-invalid`
@@ -86,6 +88,7 @@ impl SessionBadRequestProblemKind {
     pub fn as_str(&self) -> &str {
         match self {
             Self::InvalidRequest => "invalid-request",
+            Self::UnsupportedApiVersion => "unsupported-api-version",
             Self::ClientApiKeyRequired => "client-api-key-required",
             Self::ClientApiKeyHeaderInvalid => "client-api-key-header-invalid",
             Self::ClientApiKeyMalformed => "client-api-key-malformed",
@@ -100,11 +103,12 @@ impl SessionBadRequestProblemKind {
         }
     }
 
-    pub(crate) const KNOWN: &'static [&'static str] = &["invalid-request", "client-api-key-required", "client-api-key-header-invalid", "client-api-key-malformed", "origin-header-invalid", "origin-not-a-url", "cookie-origin-required", "ambiguous-session", "invalid-authorization", "consent-required", "invalid-consent-hash"];
+    pub(crate) const KNOWN: &'static [&'static str] = &["invalid-request", "unsupported-api-version", "client-api-key-required", "client-api-key-header-invalid", "client-api-key-malformed", "origin-header-invalid", "origin-not-a-url", "cookie-origin-required", "ambiguous-session", "invalid-authorization", "consent-required", "invalid-consent-hash"];
 
     pub fn from_wire(value: &str) -> Self {
         match value {
             "invalid-request" => Self::InvalidRequest,
+            "unsupported-api-version" => Self::UnsupportedApiVersion,
             "client-api-key-required" => Self::ClientApiKeyRequired,
             "client-api-key-header-invalid" => Self::ClientApiKeyHeaderInvalid,
             "client-api-key-malformed" => Self::ClientApiKeyMalformed,
@@ -608,6 +612,8 @@ impl crate::runtime::WireModel for PrepareBodyUploadResponse {
 pub enum BodyBadRequestProblemKind {
     /// `invalid-request`
     InvalidRequest,
+    /// `unsupported-api-version`
+    UnsupportedApiVersion,
     /// `client-api-key-required`
     ClientApiKeyRequired,
     /// `client-api-key-header-invalid`
@@ -641,6 +647,7 @@ impl BodyBadRequestProblemKind {
     pub fn as_str(&self) -> &str {
         match self {
             Self::InvalidRequest => "invalid-request",
+            Self::UnsupportedApiVersion => "unsupported-api-version",
             Self::ClientApiKeyRequired => "client-api-key-required",
             Self::ClientApiKeyHeaderInvalid => "client-api-key-header-invalid",
             Self::ClientApiKeyMalformed => "client-api-key-malformed",
@@ -657,11 +664,12 @@ impl BodyBadRequestProblemKind {
         }
     }
 
-    pub(crate) const KNOWN: &'static [&'static str] = &["invalid-request", "client-api-key-required", "client-api-key-header-invalid", "client-api-key-malformed", "origin-header-invalid", "origin-not-a-url", "cookie-origin-required", "ambiguous-session", "invalid-content-type", "invalid-byte-size", "invalid-body-id", "invalid-staging-key", "invalid-image-metadata"];
+    pub(crate) const KNOWN: &'static [&'static str] = &["invalid-request", "unsupported-api-version", "client-api-key-required", "client-api-key-header-invalid", "client-api-key-malformed", "origin-header-invalid", "origin-not-a-url", "cookie-origin-required", "ambiguous-session", "invalid-content-type", "invalid-byte-size", "invalid-body-id", "invalid-staging-key", "invalid-image-metadata"];
 
     pub fn from_wire(value: &str) -> Self {
         match value {
             "invalid-request" => Self::InvalidRequest,
+            "unsupported-api-version" => Self::UnsupportedApiVersion,
             "client-api-key-required" => Self::ClientApiKeyRequired,
             "client-api-key-header-invalid" => Self::ClientApiKeyHeaderInvalid,
             "client-api-key-malformed" => Self::ClientApiKeyMalformed,
@@ -1399,6 +1407,8 @@ impl crate::runtime::WireModel for SizeEvaluation {
 pub enum TryOnBadRequestProblemKind {
     /// `invalid-request`
     InvalidRequest,
+    /// `unsupported-api-version`
+    UnsupportedApiVersion,
     /// `client-api-key-required`
     ClientApiKeyRequired,
     /// `client-api-key-header-invalid`
@@ -1432,6 +1442,7 @@ impl TryOnBadRequestProblemKind {
     pub fn as_str(&self) -> &str {
         match self {
             Self::InvalidRequest => "invalid-request",
+            Self::UnsupportedApiVersion => "unsupported-api-version",
             Self::ClientApiKeyRequired => "client-api-key-required",
             Self::ClientApiKeyHeaderInvalid => "client-api-key-header-invalid",
             Self::ClientApiKeyMalformed => "client-api-key-malformed",
@@ -1448,11 +1459,12 @@ impl TryOnBadRequestProblemKind {
         }
     }
 
-    pub(crate) const KNOWN: &'static [&'static str] = &["invalid-request", "client-api-key-required", "client-api-key-header-invalid", "client-api-key-malformed", "origin-header-invalid", "origin-not-a-url", "cookie-origin-required", "ambiguous-session", "invalid-body-id", "invalid-product-id", "invalid-try-on-id", "invalid-variant-id", "invalid-idempotency-key"];
+    pub(crate) const KNOWN: &'static [&'static str] = &["invalid-request", "unsupported-api-version", "client-api-key-required", "client-api-key-header-invalid", "client-api-key-malformed", "origin-header-invalid", "origin-not-a-url", "cookie-origin-required", "ambiguous-session", "invalid-body-id", "invalid-product-id", "invalid-try-on-id", "invalid-variant-id", "invalid-idempotency-key"];
 
     pub fn from_wire(value: &str) -> Self {
         match value {
             "invalid-request" => Self::InvalidRequest,
+            "unsupported-api-version" => Self::UnsupportedApiVersion,
             "client-api-key-required" => Self::ClientApiKeyRequired,
             "client-api-key-header-invalid" => Self::ClientApiKeyHeaderInvalid,
             "client-api-key-malformed" => Self::ClientApiKeyMalformed,

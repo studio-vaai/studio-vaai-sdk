@@ -8,6 +8,8 @@ using TypeSpec.OpenAPI;
 model SessionCookieAuth
   is ApiKeyAuth<ApiKeyLocation.cookie, "__Host-vaai_session_{shopId}">;
 
+// The API serves this version only and refuses every other `X-Api-Version`, also from installed
+// SDKs. Before a new date, the API must be able to serve both.
 @service(#{ title: "studio vaai Public API" })
 @OpenAPI.info(#{
   version: "2026-11-05",
@@ -33,9 +35,10 @@ namespace StudioVaai {
     detail?: string;
   }
 
-  // Request validation, shop identification, Origin, and credential-selection errors shared across operations.
+  // Request validation, API version, shop identification, Origin, and credential-selection errors shared across operations.
   alias CommonBadRequestProblemKind =
     | "invalid-request"
+    | "unsupported-api-version"
     | "client-api-key-required"
     | "client-api-key-header-invalid"
     | "client-api-key-malformed"
@@ -147,7 +150,7 @@ namespace StudioVaai {
 
   /** Optional API compatibility version. */
   model ApiVersionHeader {
-    @doc("Optional API compatibility version. The SDK sends `2026-11-05`.")
+    @doc("The API version your integration was built against. A version the API does not support is refused as `unsupported-api-version`. Without the header, the current version applies. The SDK sends `2026-11-05`.")
     @example("2026-11-05")
     @header("X-Api-Version")
     apiVersion?: string;
