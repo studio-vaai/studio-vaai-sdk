@@ -826,13 +826,14 @@ ${variants
   );
 
   // ---- output --------------------------------------------------------------------------------
-  const base = problemModels.find(
-    (m) => m.name === "ProblemDetails" && typeof m.baseModel === "undefined",
-  );
+  // The model the problems extend. The operations answer with the specific ones only.
+  const base = problemModels
+    .map((m) => m.baseModel)
+    .find((m) => m?.name === "ProblemDetails" && typeof m.baseModel === "undefined");
   if (typeof base === "undefined") {
-    throw new Error("no operation declares the base ProblemDetails model");
+    throw new Error("no problem extends the base ProblemDetails model");
   }
-  const genericType = entryOf(base).name;
+  const genericType = modelName(base, "ProblemDetails");
 
   /**
    * How `ApiProblem::kind` reads a problem model's `kind`: a field, an enum, or a fixed literal.

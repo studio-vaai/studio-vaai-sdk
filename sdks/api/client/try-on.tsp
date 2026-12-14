@@ -294,7 +294,8 @@ namespace StudioVaai {
       | SessionUnauthorizedResponse
       | SessionForbiddenResponse
       | TryOnNotFoundResponse
-      | NoStoreInternalServerErrorResponse;
+      | NoStoreInternalServerErrorResponse
+      | NotAdmittedResponses;
 
     @get
     @route("/products/{productId}/recommended-size")
@@ -324,7 +325,8 @@ namespace StudioVaai {
       | SessionUnauthorizedResponse
       | SessionForbiddenResponse
       | TryOnNotFoundResponse
-      | NoStoreInternalServerErrorResponse;
+      | NoStoreInternalServerErrorResponse
+      | NotAdmittedResponses;
 
     @post
     @route("/products/{productId}/try-on")
@@ -358,7 +360,7 @@ namespace StudioVaai {
       | TryOnIdempotencyConflictResponse
       | TryOnSizeRejectedResponse
       | NoStoreInternalServerErrorResponse
-      | NoStoreServiceUnavailableResponse;
+      | NotAdmittedResponses;
 
     @get
     @route("/try-ons/{tryOnId}")
@@ -380,6 +382,7 @@ namespace StudioVaai {
       | SessionForbiddenResponse
       | TryOnNotFoundResponse
       | TryOnSizeRejectedResponse
-      | NoStoreInternalServerErrorResponse;
+      | NoStoreInternalServerErrorResponse
+      | NotAdmittedResponses;
   }
 }

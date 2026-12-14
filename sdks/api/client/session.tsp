@@ -120,7 +120,7 @@ namespace StudioVaai {
     challenge: string;
   }
 
-  @doc("Create and manage shopper sessions. Every success and error response includes Cache-Control: no-store. All errors use application/problem+json. Client errors are 400 for invalid input, 401 for invalid session authentication, and 403 for refused shop, Origin, or session access.")
+  @doc("Create and manage shopper sessions. Every success and error response includes Cache-Control: no-store. All errors use application/problem+json. Client errors are 400 for invalid input, 401 for invalid session authentication, 403 for refused shop, Origin, or session access, and 429 for too many requests.")
   @tag("session")
   interface Session {
     @post
@@ -138,7 +138,8 @@ namespace StudioVaai {
         }
       | SessionBadRequestResponse
       | SessionForbiddenResponse
-      | SessionInternalServerErrorResponse;
+      | SessionInternalServerErrorResponse
+      | NotAdmittedResponses;
 
     @post
     @route("/session/cookie")
@@ -161,7 +162,8 @@ namespace StudioVaai {
       | CookieSessionPreparationInvalidResponse
       | CookieSessionUnavailableResponse
       | SessionForbiddenResponse
-      | SessionInternalServerErrorResponse;
+      | SessionInternalServerErrorResponse
+      | NotAdmittedResponses;
 
     @post
     @route("/session/bearer")
@@ -181,7 +183,8 @@ namespace StudioVaai {
         }
       | SessionBadRequestResponse
       | SessionForbiddenResponse
-      | SessionInternalServerErrorResponse;
+      | SessionInternalServerErrorResponse
+      | NotAdmittedResponses;
 
     @get
     @route("/session")
@@ -197,7 +200,8 @@ namespace StudioVaai {
       | SessionBadRequestResponse
       | SessionUnauthorizedResponse
       | SessionForbiddenResponse
-      | SessionInternalServerErrorResponse;
+      | SessionInternalServerErrorResponse
+      | NotAdmittedResponses;
 
     @post
     @route("/session/cookie/refresh")
@@ -213,9 +217,10 @@ namespace StudioVaai {
           @body session: CookieSessionRefreshed;
         }
       | SessionBadRequestResponse
-      | SessionUnauthorizedResponse
+      | SessionCookieUnauthorizedResponse
       | SessionForbiddenResponse
-      | SessionInternalServerErrorResponse;
+      | SessionInternalServerErrorResponse
+      | NotAdmittedResponses;
 
     @post
     @route("/session/bearer/refresh")
@@ -232,22 +237,24 @@ namespace StudioVaai {
       | SessionBadRequestResponse
       | SessionUnauthorizedResponse
       | SessionForbiddenResponse
-      | SessionInternalServerErrorResponse;
+      | SessionInternalServerErrorResponse
+      | NotAdmittedResponses;
 
     @delete
     @route("/session")
     @operationId("deleteSession")
     @summary("End a session")
-    @doc("End the current Bearer or cookie session now. Its photos and bodies are deleted within minutes, its try-ons 60 days after they were made. Invalidates the credential and clears the cookie in cookie mode.")
+    @doc("End the current Bearer or cookie session now. Its photos and bodies are deleted within minutes, its try-ons 60 days after they were made. Invalidates the credential and clears the shop's session cookie.")
     deleteSession(...ApiVersionHeader, ...ClientApiKeyHeader):
       | {
           ...NoStoreResponseHeaders;
           @statusCode _: 204;
-          @header("Set-Cookie") setCookie?: string;
+          @header("Set-Cookie") setCookie: string;
         }
       | SessionBadRequestResponse
       | SessionUnauthorizedResponse
       | SessionForbiddenResponse
-      | SessionInternalServerErrorResponse;
+      | SessionInternalServerErrorResponse
+      | NotAdmittedResponses;
   }
 }

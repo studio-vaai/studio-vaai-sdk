@@ -35,15 +35,19 @@ namespace StudioVaai {
     detail?: string;
   }
 
-  // Request validation, API version, shop identification, Origin, and credential-selection errors shared across operations.
-  alias CommonBadRequestProblemKind =
+  // Request validation, API version, shop identification, and Origin errors of every operation.
+  alias ShopBadRequestProblemKind =
     | "invalid-request"
     | "unsupported-api-version"
     | "client-api-key-required"
     | "client-api-key-header-invalid"
     | "client-api-key-malformed"
     | "origin-header-invalid"
-    | "origin-not-a-url"
+    | "origin-not-a-url";
+
+  // With the credential-selection errors of operations that accept a session.
+  alias CommonBadRequestProblemKind =
+    | ShopBadRequestProblemKind
     | "cookie-origin-required"
     | "ambiguous-session";
 
@@ -104,6 +108,26 @@ namespace StudioVaai {
     is NoStoreProblemResponse<503, ServiceUnavailableProblem>;
 
   @error
+  @doc("Too many requests from this IP address. Retry after the number of seconds in `Retry-After`.")
+  model RateLimitedProblem extends ProblemDetails {
+    kind: "rate-limited";
+  }
+
+  @doc("Too many requests from this IP address.")
+  model RateLimitedResponse
+    extends NoStoreProblemResponse<429, RateLimitedProblem> {
+    @doc("Seconds to wait before retrying.")
+    @header("Retry-After")
+    retryAfter: int32;
+  }
+
+  // Every business operation can be refused before it runs: too many requests, or a service that
+  // cannot take any right now.
+  alias NotAdmittedResponses =
+    | RateLimitedResponse
+    | NoStoreServiceUnavailableResponse;
+
+  @error
   @doc("An active session credential accepted by this endpoint is required. Expired or invalid sessions require a new session and consent.")
   model SessionUnauthorizedProblem extends ProblemDetails {
     kind:
@@ -129,24 +153,20 @@ namespace StudioVaai {
     extends NoStoreProblemResponse<401, SessionUnauthorizedProblem> {
     @doc("HTTP authentication challenge for the session credential accepted by this endpoint.")
     @header("WWW-Authenticate")
-    wwwAuthenticate: string;
+    wwwAuthenticate: "Bearer";
+  }
+
+  @doc("The session cookie is missing, malformed, invalid, expired, or a bearer token was sent instead.")
+  model SessionCookieUnauthorizedResponse
+    extends NoStoreProblemResponse<401, SessionUnauthorizedProblem> {
+    @doc("HTTP authentication challenge for the session credential accepted by this endpoint.")
+    @header("WWW-Authenticate")
+    wwwAuthenticate: "Cookie";
   }
 
   @doc("The shop, Origin, or session scope does not permit this request.")
   model SessionForbiddenResponse
     is NoStoreProblemResponse<403, SessionForbiddenProblem>;
-
-  /** The request could not be completed. See `kind` and `detail` for the reason. */
-  model ProblemDetailsResponse {
-    @statusCode _: 400;
-    @body problem: ProblemDetails;
-  }
-
-  /** The service could not complete the request. The request may be retried. */
-  model InternalServerErrorResponse {
-    @statusCode _: 500;
-    @body problem: ProblemDetails;
-  }
 
   /** Optional API compatibility version. */
   model ApiVersionHeader {

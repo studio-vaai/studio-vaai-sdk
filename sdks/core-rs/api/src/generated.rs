@@ -311,6 +311,24 @@ impl crate::runtime::WireModel for SessionInternalServerErrorProblem {
     const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[("kind", SessionInternalServerErrorProblemKind::KNOWN)];
 }
 
+/// Too many requests from this IP address. Retry after the number of seconds in `Retry-After`.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct RateLimitedProblem {
+    /// A short, human-readable summary of the problem type.
+    #[serde(rename = "title")]
+    pub title: String,
+    /// A human-readable explanation specific to this occurrence.
+    #[serde(rename = "detail", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub detail: Option<String>,
+}
+
+impl crate::runtime::WireModel for RateLimitedProblem {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("kind", "rate-limited")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
 /// Consent and cookie preparation challenge for creating a cookie session. Obtain consent before creating the session.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
@@ -1194,13 +1212,81 @@ impl crate::runtime::WireModel for ProductCatalog {
     const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
 }
 
-/// Error body for failed requests (`application/problem+json`).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
+pub enum CatalogBadRequestProblemKind {
+    /// `invalid-request`
+    InvalidRequest,
+    /// `unsupported-api-version`
+    UnsupportedApiVersion,
+    /// `client-api-key-required`
+    ClientApiKeyRequired,
+    /// `client-api-key-header-invalid`
+    ClientApiKeyHeaderInvalid,
+    /// `client-api-key-malformed`
+    ClientApiKeyMalformed,
+    /// `origin-header-invalid`
+    OriginHeaderInvalid,
+    /// `origin-not-a-url`
+    OriginNotAUrl,
+    /// `invalid-authorization`
+    InvalidAuthorization,
+    /// A value this client does not know yet.
+    Unknown { value: String },
+}
+
+impl CatalogBadRequestProblemKind {
+    /// The value on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::InvalidRequest => "invalid-request",
+            Self::UnsupportedApiVersion => "unsupported-api-version",
+            Self::ClientApiKeyRequired => "client-api-key-required",
+            Self::ClientApiKeyHeaderInvalid => "client-api-key-header-invalid",
+            Self::ClientApiKeyMalformed => "client-api-key-malformed",
+            Self::OriginHeaderInvalid => "origin-header-invalid",
+            Self::OriginNotAUrl => "origin-not-a-url",
+            Self::InvalidAuthorization => "invalid-authorization",
+            Self::Unknown { value } => value,
+        }
+    }
+
+    pub(crate) const KNOWN: &'static [&'static str] = &["invalid-request", "unsupported-api-version", "client-api-key-required", "client-api-key-header-invalid", "client-api-key-malformed", "origin-header-invalid", "origin-not-a-url", "invalid-authorization"];
+
+    pub fn from_wire(value: &str) -> Self {
+        match value {
+            "invalid-request" => Self::InvalidRequest,
+            "unsupported-api-version" => Self::UnsupportedApiVersion,
+            "client-api-key-required" => Self::ClientApiKeyRequired,
+            "client-api-key-header-invalid" => Self::ClientApiKeyHeaderInvalid,
+            "client-api-key-malformed" => Self::ClientApiKeyMalformed,
+            "origin-header-invalid" => Self::OriginHeaderInvalid,
+            "origin-not-a-url" => Self::OriginNotAUrl,
+            "invalid-authorization" => Self::InvalidAuthorization,
+            other => Self::Unknown { value: other.to_owned() },
+        }
+    }
+}
+
+impl serde::Serialize for CatalogBadRequestProblemKind {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for CatalogBadRequestProblemKind {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = <std::borrow::Cow<'de, str>>::deserialize(deserializer)?;
+        Ok(Self::from_wire(&value))
+    }
+}
+
+/// The shop client API key, the Origin or a header is missing or malformed.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
-pub struct ProblemDetails {
-    /// A URI reference (or token) that identifies the problem kind.
+pub struct CatalogBadRequestProblem {
     #[serde(rename = "kind")]
-    pub kind: String,
+    pub kind: CatalogBadRequestProblemKind,
     /// A short, human-readable summary of the problem type.
     #[serde(rename = "title")]
     pub title: String,
@@ -1210,9 +1296,9 @@ pub struct ProblemDetails {
     pub detail: Option<String>,
 }
 
-impl crate::runtime::WireModel for ProblemDetails {
+impl crate::runtime::WireModel for CatalogBadRequestProblem {
     const CONSTANTS: &'static [(&'static str, &'static str)] = &[];
-    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[("kind", CatalogBadRequestProblemKind::KNOWN)];
 }
 
 /// One sellable combination of a product. Pass its `id` to `createTryOn`.
@@ -1248,6 +1334,24 @@ pub struct ProductDetails {
 
 impl crate::runtime::WireModel for ProductDetails {
     const CONSTANTS: &'static [(&'static str, &'static str)] = &[];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+/// Your shop has no such product, or it can't be tried on.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct ProductNotFoundProblem {
+    /// A short, human-readable summary of the problem type.
+    #[serde(rename = "title")]
+    pub title: String,
+    /// A human-readable explanation specific to this occurrence.
+    #[serde(rename = "detail", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub detail: Option<String>,
+}
+
+impl crate::runtime::WireModel for ProductNotFoundProblem {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("kind", "product-not-found")];
     const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
 }
 
@@ -3477,6 +3581,27 @@ impl crate::runtime::WireModel for AnalyticsEventProblem {
     const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[("kind", AnalyticsEventProblemKind::KNOWN)];
 }
 
+/// Error body for failed requests (`application/problem+json`).
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct ProblemDetails {
+    /// A URI reference (or token) that identifies the problem kind.
+    #[serde(rename = "kind")]
+    pub kind: String,
+    /// A short, human-readable summary of the problem type.
+    #[serde(rename = "title")]
+    pub title: String,
+    /// A human-readable explanation specific to this occurrence.
+    #[serde(rename = "detail", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub detail: Option<String>,
+}
+
+impl crate::runtime::WireModel for ProblemDetails {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
 /// An error response's body (`application/problem+json`), by the error model it matched.
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
@@ -3489,6 +3614,8 @@ pub enum ApiProblem {
     SessionForbiddenProblem { problem: SessionForbiddenProblem },
     /// The service could not complete the session operation. This does not indicate that cookies are unavailable.
     SessionInternalServerErrorProblem { problem: SessionInternalServerErrorProblem },
+    /// Too many requests from this IP address. Retry after the number of seconds in `Retry-After`.
+    RateLimitedProblem { problem: RateLimitedProblem },
     /// The preparation challenge is missing, invalid, expired, or scoped to another shop or Origin, or its returned cookie does not match. Restart preparation; do not fall back to bearer on this error. No shopper, session, or consent record is created.
     CookieSessionPreparationInvalidProblem { problem: CookieSessionPreparationInvalidProblem },
     /// The preparation challenge is valid, but the browser did not return its cookie. The integration may choose to create a bearer session instead. No shopper, session, or consent record is created.
@@ -3507,6 +3634,10 @@ pub enum ApiProblem {
     BodyUnusableProblem { problem: BodyUnusableProblem },
     /// The body could not be adjusted to this height. No changes were saved.
     BodyHeightUnusableProblem { problem: BodyHeightUnusableProblem },
+    /// The shop client API key, the Origin or a header is missing or malformed.
+    CatalogBadRequestProblem { problem: CatalogBadRequestProblem },
+    /// Your shop has no such product, or it can't be tried on.
+    ProductNotFoundProblem { problem: ProductNotFoundProblem },
     /// Some request fields are missing, invalid, or conflicting.
     TryOnBadRequestProblem { problem: TryOnBadRequestProblem },
     /// The body, product, variant, or try-on is not available in the current session or shop. Resources outside that scope are also reported as not found.
@@ -3533,6 +3664,7 @@ impl ApiProblem {
             Self::SessionBadRequestProblem { problem } => problem.kind.as_str().to_owned(),
             Self::SessionForbiddenProblem { problem } => problem.kind.as_str().to_owned(),
             Self::SessionInternalServerErrorProblem { problem } => problem.kind.as_str().to_owned(),
+            Self::RateLimitedProblem { problem } => { let _ = problem; "rate-limited".to_owned() },
             Self::CookieSessionPreparationInvalidProblem { problem } => { let _ = problem; "session-preparation-invalid".to_owned() },
             Self::CookieSessionUnavailableProblem { problem } => { let _ = problem; "session-cookie-unavailable".to_owned() },
             Self::SessionUnauthorizedProblem { problem } => problem.kind.as_str().to_owned(),
@@ -3542,6 +3674,8 @@ impl ApiProblem {
             Self::BodyValidationFailed { problem } => { let _ = problem; "body-validation-failed".to_owned() },
             Self::BodyUnusableProblem { problem } => { let _ = problem; "body-unusable".to_owned() },
             Self::BodyHeightUnusableProblem { problem } => { let _ = problem; "height-calibration-failed".to_owned() },
+            Self::CatalogBadRequestProblem { problem } => problem.kind.as_str().to_owned(),
+            Self::ProductNotFoundProblem { problem } => { let _ = problem; "product-not-found".to_owned() },
             Self::TryOnBadRequestProblem { problem } => problem.kind.as_str().to_owned(),
             Self::TryOnNotFoundProblem { problem } => problem.kind.as_str().to_owned(),
             Self::SizeRecommendationUnavailableProblem { problem } => { let _ = problem; "recommendation-unavailable".to_owned() },
@@ -3589,6 +3723,8 @@ pub fn prepare_cookie_session_response(response: &HttpResponse) -> Result<Cookie
         400 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionBadRequestProblem>(|problem| ApiProblem::SessionBadRequestProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         403 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionForbiddenProblem>(|problem| ApiProblem::SessionForbiddenProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         500 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionInternalServerErrorProblem>(|problem| ApiProblem::SessionInternalServerErrorProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        429 => Err(runtime::decode_problem(response, &[runtime::candidate::<RateLimitedProblem>(|problem| ApiProblem::RateLimitedProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        503 => Err(runtime::decode_problem(response, &[runtime::candidate::<ServiceUnavailableProblem>(|problem| ApiProblem::ServiceUnavailableProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         _ => Err(runtime::unexpected_status(response, |problem: ProblemDetails| ApiProblem::Other { problem })),
     }
 }
@@ -3612,6 +3748,8 @@ pub fn create_cookie_session_response(response: &HttpResponse) -> Result<CookieS
         400 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionBadRequestProblem>(|problem| ApiProblem::SessionBadRequestProblem { problem }), runtime::candidate::<CookieSessionPreparationInvalidProblem>(|problem| ApiProblem::CookieSessionPreparationInvalidProblem { problem }), runtime::candidate::<CookieSessionUnavailableProblem>(|problem| ApiProblem::CookieSessionUnavailableProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         403 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionForbiddenProblem>(|problem| ApiProblem::SessionForbiddenProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         500 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionInternalServerErrorProblem>(|problem| ApiProblem::SessionInternalServerErrorProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        429 => Err(runtime::decode_problem(response, &[runtime::candidate::<RateLimitedProblem>(|problem| ApiProblem::RateLimitedProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        503 => Err(runtime::decode_problem(response, &[runtime::candidate::<ServiceUnavailableProblem>(|problem| ApiProblem::ServiceUnavailableProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         _ => Err(runtime::unexpected_status(response, |problem: ProblemDetails| ApiProblem::Other { problem })),
     }
 }
@@ -3634,6 +3772,8 @@ pub fn create_bearer_session_response(response: &HttpResponse) -> Result<BearerS
         400 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionBadRequestProblem>(|problem| ApiProblem::SessionBadRequestProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         403 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionForbiddenProblem>(|problem| ApiProblem::SessionForbiddenProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         500 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionInternalServerErrorProblem>(|problem| ApiProblem::SessionInternalServerErrorProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        429 => Err(runtime::decode_problem(response, &[runtime::candidate::<RateLimitedProblem>(|problem| ApiProblem::RateLimitedProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        503 => Err(runtime::decode_problem(response, &[runtime::candidate::<ServiceUnavailableProblem>(|problem| ApiProblem::ServiceUnavailableProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         _ => Err(runtime::unexpected_status(response, |problem: ProblemDetails| ApiProblem::Other { problem })),
     }
 }
@@ -3658,6 +3798,8 @@ pub fn get_session_response(response: &HttpResponse) -> Result<SessionView, ApiE
         401 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionUnauthorizedProblem>(|problem| ApiProblem::SessionUnauthorizedProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         403 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionForbiddenProblem>(|problem| ApiProblem::SessionForbiddenProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         500 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionInternalServerErrorProblem>(|problem| ApiProblem::SessionInternalServerErrorProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        429 => Err(runtime::decode_problem(response, &[runtime::candidate::<RateLimitedProblem>(|problem| ApiProblem::RateLimitedProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        503 => Err(runtime::decode_problem(response, &[runtime::candidate::<ServiceUnavailableProblem>(|problem| ApiProblem::ServiceUnavailableProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         _ => Err(runtime::unexpected_status(response, |problem: ProblemDetails| ApiProblem::Other { problem })),
     }
 }
@@ -3681,6 +3823,8 @@ pub fn refresh_cookie_session_response(response: &HttpResponse) -> Result<Cookie
         401 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionUnauthorizedProblem>(|problem| ApiProblem::SessionUnauthorizedProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         403 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionForbiddenProblem>(|problem| ApiProblem::SessionForbiddenProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         500 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionInternalServerErrorProblem>(|problem| ApiProblem::SessionInternalServerErrorProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        429 => Err(runtime::decode_problem(response, &[runtime::candidate::<RateLimitedProblem>(|problem| ApiProblem::RateLimitedProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        503 => Err(runtime::decode_problem(response, &[runtime::candidate::<ServiceUnavailableProblem>(|problem| ApiProblem::ServiceUnavailableProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         _ => Err(runtime::unexpected_status(response, |problem: ProblemDetails| ApiProblem::Other { problem })),
     }
 }
@@ -3704,6 +3848,8 @@ pub fn refresh_bearer_session_response(response: &HttpResponse) -> Result<Bearer
         401 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionUnauthorizedProblem>(|problem| ApiProblem::SessionUnauthorizedProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         403 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionForbiddenProblem>(|problem| ApiProblem::SessionForbiddenProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         500 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionInternalServerErrorProblem>(|problem| ApiProblem::SessionInternalServerErrorProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        429 => Err(runtime::decode_problem(response, &[runtime::candidate::<RateLimitedProblem>(|problem| ApiProblem::RateLimitedProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        503 => Err(runtime::decode_problem(response, &[runtime::candidate::<ServiceUnavailableProblem>(|problem| ApiProblem::ServiceUnavailableProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         _ => Err(runtime::unexpected_status(response, |problem: ProblemDetails| ApiProblem::Other { problem })),
     }
 }
@@ -3728,6 +3874,8 @@ pub fn delete_session_response(response: &HttpResponse) -> Result<(), ApiError> 
         401 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionUnauthorizedProblem>(|problem| ApiProblem::SessionUnauthorizedProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         403 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionForbiddenProblem>(|problem| ApiProblem::SessionForbiddenProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         500 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionInternalServerErrorProblem>(|problem| ApiProblem::SessionInternalServerErrorProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        429 => Err(runtime::decode_problem(response, &[runtime::candidate::<RateLimitedProblem>(|problem| ApiProblem::RateLimitedProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        503 => Err(runtime::decode_problem(response, &[runtime::candidate::<ServiceUnavailableProblem>(|problem| ApiProblem::ServiceUnavailableProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         _ => Err(runtime::unexpected_status(response, |problem: ProblemDetails| ApiProblem::Other { problem })),
     }
 }
@@ -3753,6 +3901,8 @@ pub fn prepare_body_upload_response(response: &HttpResponse) -> Result<PrepareBo
         401 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionUnauthorizedProblem>(|problem| ApiProblem::SessionUnauthorizedProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         403 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionForbiddenProblem>(|problem| ApiProblem::SessionForbiddenProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         500 => Err(runtime::decode_problem(response, &[runtime::candidate::<InternalServerErrorProblem>(|problem| ApiProblem::InternalServerErrorProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        429 => Err(runtime::decode_problem(response, &[runtime::candidate::<RateLimitedProblem>(|problem| ApiProblem::RateLimitedProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        503 => Err(runtime::decode_problem(response, &[runtime::candidate::<ServiceUnavailableProblem>(|problem| ApiProblem::ServiceUnavailableProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         _ => Err(runtime::unexpected_status(response, |problem: ProblemDetails| ApiProblem::Other { problem })),
     }
 }
@@ -3780,6 +3930,8 @@ pub fn create_body_response(response: &HttpResponse) -> Result<BodyReady, ApiErr
         404 => Err(runtime::decode_problem(response, &[runtime::candidate::<BodyNotFoundProblem>(|problem| ApiProblem::BodyNotFoundProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         422 => Err(runtime::decode_problem(response, &[runtime::candidate::<BodyValidationFailed>(|problem| ApiProblem::BodyValidationFailed { problem }), runtime::candidate::<BodyUnusableProblem>(|problem| ApiProblem::BodyUnusableProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         500 => Err(runtime::decode_problem(response, &[runtime::candidate::<InternalServerErrorProblem>(|problem| ApiProblem::InternalServerErrorProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        429 => Err(runtime::decode_problem(response, &[runtime::candidate::<RateLimitedProblem>(|problem| ApiProblem::RateLimitedProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        503 => Err(runtime::decode_problem(response, &[runtime::candidate::<ServiceUnavailableProblem>(|problem| ApiProblem::ServiceUnavailableProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         _ => Err(runtime::unexpected_status(response, |problem: ProblemDetails| ApiProblem::Other { problem })),
     }
 }
@@ -3804,6 +3956,8 @@ pub fn list_bodies_response(response: &HttpResponse) -> Result<ListBodiesRespons
         401 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionUnauthorizedProblem>(|problem| ApiProblem::SessionUnauthorizedProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         403 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionForbiddenProblem>(|problem| ApiProblem::SessionForbiddenProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         500 => Err(runtime::decode_problem(response, &[runtime::candidate::<InternalServerErrorProblem>(|problem| ApiProblem::InternalServerErrorProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        429 => Err(runtime::decode_problem(response, &[runtime::candidate::<RateLimitedProblem>(|problem| ApiProblem::RateLimitedProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        503 => Err(runtime::decode_problem(response, &[runtime::candidate::<ServiceUnavailableProblem>(|problem| ApiProblem::ServiceUnavailableProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         _ => Err(runtime::unexpected_status(response, |problem: ProblemDetails| ApiProblem::Other { problem })),
     }
 }
@@ -3832,6 +3986,8 @@ pub fn set_body_height_response(response: &HttpResponse) -> Result<Option<BodyHe
         404 => Err(runtime::decode_problem(response, &[runtime::candidate::<BodyNotFoundProblem>(|problem| ApiProblem::BodyNotFoundProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         422 => Err(runtime::decode_problem(response, &[runtime::candidate::<BodyHeightUnusableProblem>(|problem| ApiProblem::BodyHeightUnusableProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         500 => Err(runtime::decode_problem(response, &[runtime::candidate::<InternalServerErrorProblem>(|problem| ApiProblem::InternalServerErrorProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        429 => Err(runtime::decode_problem(response, &[runtime::candidate::<RateLimitedProblem>(|problem| ApiProblem::RateLimitedProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        503 => Err(runtime::decode_problem(response, &[runtime::candidate::<ServiceUnavailableProblem>(|problem| ApiProblem::ServiceUnavailableProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         _ => Err(runtime::unexpected_status(response, |problem: ProblemDetails| ApiProblem::Other { problem })),
     }
 }
@@ -3850,8 +4006,11 @@ pub fn list_products_request(context: &RequestContext) -> Result<HttpRequest, Ap
 pub fn list_products_response(response: &HttpResponse) -> Result<ProductCatalog, ApiError> {
     match response.status {
         200 => runtime::decode_json::<ProductCatalog>(response),
-        400 => Err(runtime::decode_problem(response, &[runtime::candidate::<ProblemDetails>(|problem| ApiProblem::Other { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
-        500 => Err(runtime::decode_problem(response, &[runtime::candidate::<ProblemDetails>(|problem| ApiProblem::Other { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        400 => Err(runtime::decode_problem(response, &[runtime::candidate::<CatalogBadRequestProblem>(|problem| ApiProblem::CatalogBadRequestProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        403 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionForbiddenProblem>(|problem| ApiProblem::SessionForbiddenProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        500 => Err(runtime::decode_problem(response, &[runtime::candidate::<InternalServerErrorProblem>(|problem| ApiProblem::InternalServerErrorProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        429 => Err(runtime::decode_problem(response, &[runtime::candidate::<RateLimitedProblem>(|problem| ApiProblem::RateLimitedProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        503 => Err(runtime::decode_problem(response, &[runtime::candidate::<ServiceUnavailableProblem>(|problem| ApiProblem::ServiceUnavailableProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         _ => Err(runtime::unexpected_status(response, |problem: ProblemDetails| ApiProblem::Other { problem })),
     }
 }
@@ -3870,9 +4029,12 @@ pub fn get_product_by_foreign_id_request(context: &RequestContext, foreign_id: &
 pub fn get_product_by_foreign_id_response(response: &HttpResponse) -> Result<ProductDetails, ApiError> {
     match response.status {
         200 => runtime::decode_json::<ProductDetails>(response),
-        400 => Err(runtime::decode_problem(response, &[runtime::candidate::<ProblemDetails>(|problem| ApiProblem::Other { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
-        404 => Err(runtime::decode_problem(response, &[runtime::candidate::<ProblemDetails>(|problem| ApiProblem::Other { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
-        500 => Err(runtime::decode_problem(response, &[runtime::candidate::<ProblemDetails>(|problem| ApiProblem::Other { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        400 => Err(runtime::decode_problem(response, &[runtime::candidate::<CatalogBadRequestProblem>(|problem| ApiProblem::CatalogBadRequestProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        403 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionForbiddenProblem>(|problem| ApiProblem::SessionForbiddenProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        404 => Err(runtime::decode_problem(response, &[runtime::candidate::<ProductNotFoundProblem>(|problem| ApiProblem::ProductNotFoundProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        500 => Err(runtime::decode_problem(response, &[runtime::candidate::<InternalServerErrorProblem>(|problem| ApiProblem::InternalServerErrorProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        429 => Err(runtime::decode_problem(response, &[runtime::candidate::<RateLimitedProblem>(|problem| ApiProblem::RateLimitedProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        503 => Err(runtime::decode_problem(response, &[runtime::candidate::<ServiceUnavailableProblem>(|problem| ApiProblem::ServiceUnavailableProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         _ => Err(runtime::unexpected_status(response, |problem: ProblemDetails| ApiProblem::Other { problem })),
     }
 }
@@ -3891,9 +4053,12 @@ pub fn get_product_details_request(context: &RequestContext, product_id: &str) -
 pub fn get_product_details_response(response: &HttpResponse) -> Result<ProductDetails, ApiError> {
     match response.status {
         200 => runtime::decode_json::<ProductDetails>(response),
-        400 => Err(runtime::decode_problem(response, &[runtime::candidate::<ProblemDetails>(|problem| ApiProblem::Other { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
-        404 => Err(runtime::decode_problem(response, &[runtime::candidate::<ProblemDetails>(|problem| ApiProblem::Other { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
-        500 => Err(runtime::decode_problem(response, &[runtime::candidate::<ProblemDetails>(|problem| ApiProblem::Other { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        400 => Err(runtime::decode_problem(response, &[runtime::candidate::<CatalogBadRequestProblem>(|problem| ApiProblem::CatalogBadRequestProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        403 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionForbiddenProblem>(|problem| ApiProblem::SessionForbiddenProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        404 => Err(runtime::decode_problem(response, &[runtime::candidate::<ProductNotFoundProblem>(|problem| ApiProblem::ProductNotFoundProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        500 => Err(runtime::decode_problem(response, &[runtime::candidate::<InternalServerErrorProblem>(|problem| ApiProblem::InternalServerErrorProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        429 => Err(runtime::decode_problem(response, &[runtime::candidate::<RateLimitedProblem>(|problem| ApiProblem::RateLimitedProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        503 => Err(runtime::decode_problem(response, &[runtime::candidate::<ServiceUnavailableProblem>(|problem| ApiProblem::ServiceUnavailableProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         _ => Err(runtime::unexpected_status(response, |problem: ProblemDetails| ApiProblem::Other { problem })),
     }
 }
@@ -3926,6 +4091,8 @@ pub fn get_size_evaluation_response(response: &HttpResponse) -> Result<SizeEvalu
         403 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionForbiddenProblem>(|problem| ApiProblem::SessionForbiddenProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         404 => Err(runtime::decode_problem(response, &[runtime::candidate::<TryOnNotFoundProblem>(|problem| ApiProblem::TryOnNotFoundProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         500 => Err(runtime::decode_problem(response, &[runtime::candidate::<InternalServerErrorProblem>(|problem| ApiProblem::InternalServerErrorProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        429 => Err(runtime::decode_problem(response, &[runtime::candidate::<RateLimitedProblem>(|problem| ApiProblem::RateLimitedProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        503 => Err(runtime::decode_problem(response, &[runtime::candidate::<ServiceUnavailableProblem>(|problem| ApiProblem::ServiceUnavailableProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         _ => Err(runtime::unexpected_status(response, |problem: ProblemDetails| ApiProblem::Other { problem })),
     }
 }
@@ -3955,6 +4122,8 @@ pub fn get_recommended_size_response(response: &HttpResponse) -> Result<Recommen
         403 => Err(runtime::decode_problem(response, &[runtime::candidate::<SessionForbiddenProblem>(|problem| ApiProblem::SessionForbiddenProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         404 => Err(runtime::decode_problem(response, &[runtime::candidate::<TryOnNotFoundProblem>(|problem| ApiProblem::TryOnNotFoundProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         500 => Err(runtime::decode_problem(response, &[runtime::candidate::<InternalServerErrorProblem>(|problem| ApiProblem::InternalServerErrorProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        429 => Err(runtime::decode_problem(response, &[runtime::candidate::<RateLimitedProblem>(|problem| ApiProblem::RateLimitedProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        503 => Err(runtime::decode_problem(response, &[runtime::candidate::<ServiceUnavailableProblem>(|problem| ApiProblem::ServiceUnavailableProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         _ => Err(runtime::unexpected_status(response, |problem: ProblemDetails| ApiProblem::Other { problem })),
     }
 }
@@ -3987,6 +4156,7 @@ pub fn create_try_on_response(response: &HttpResponse) -> Result<TryOnSuccess, A
         409 => Err(runtime::decode_problem(response, &[runtime::candidate::<TryOnIdempotencyConflictProblem>(|problem| ApiProblem::TryOnIdempotencyConflictProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         422 => Err(runtime::decode_problem(response, &[runtime::candidate::<TryOnGarmentTooSmall>(|problem| ApiProblem::TryOnGarmentTooSmall { problem }), runtime::candidate::<TryOnGarmentTooLarge>(|problem| ApiProblem::TryOnGarmentTooLarge { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         500 => Err(runtime::decode_problem(response, &[runtime::candidate::<InternalServerErrorProblem>(|problem| ApiProblem::InternalServerErrorProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        429 => Err(runtime::decode_problem(response, &[runtime::candidate::<RateLimitedProblem>(|problem| ApiProblem::RateLimitedProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         503 => Err(runtime::decode_problem(response, &[runtime::candidate::<ServiceUnavailableProblem>(|problem| ApiProblem::ServiceUnavailableProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         _ => Err(runtime::unexpected_status(response, |problem: ProblemDetails| ApiProblem::Other { problem })),
     }
@@ -4014,6 +4184,8 @@ pub fn get_try_on_response(response: &HttpResponse) -> Result<TryOnSuccess, ApiE
         404 => Err(runtime::decode_problem(response, &[runtime::candidate::<TryOnNotFoundProblem>(|problem| ApiProblem::TryOnNotFoundProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         422 => Err(runtime::decode_problem(response, &[runtime::candidate::<TryOnGarmentTooSmall>(|problem| ApiProblem::TryOnGarmentTooSmall { problem }), runtime::candidate::<TryOnGarmentTooLarge>(|problem| ApiProblem::TryOnGarmentTooLarge { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         500 => Err(runtime::decode_problem(response, &[runtime::candidate::<InternalServerErrorProblem>(|problem| ApiProblem::InternalServerErrorProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        429 => Err(runtime::decode_problem(response, &[runtime::candidate::<RateLimitedProblem>(|problem| ApiProblem::RateLimitedProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        503 => Err(runtime::decode_problem(response, &[runtime::candidate::<ServiceUnavailableProblem>(|problem| ApiProblem::ServiceUnavailableProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
         _ => Err(runtime::unexpected_status(response, |problem: ProblemDetails| ApiProblem::Other { problem })),
     }
 }
@@ -4096,7 +4268,7 @@ impl ApiClient {
         refresh_bearer_session_response(&response)
     }
 
-    /// End the current Bearer or cookie session now. Its photos and bodies are deleted within minutes, its try-ons 60 days after they were made. Invalidates the credential and clears the cookie in cookie mode.
+    /// End the current Bearer or cookie session now. Its photos and bodies are deleted within minutes, its try-ons 60 days after they were made. Invalidates the credential and clears the shop's session cookie.
     pub async fn delete_session(&self) -> Result<(), ApiError> {
         let request = delete_session_request(&self.context())?;
         let response = self.send(request).await?;

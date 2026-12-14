@@ -37,11 +37,25 @@ namespace StudioVaai {
     variants: ProductVariant[];
   }
 
-  @doc("Your shop has no such product.")
-  model ProductNotFoundResponse {
-    @statusCode _: 404;
-    @body problem: ProblemDetails;
+  @error
+  @doc("The shop client API key, the Origin or a header is missing or malformed.")
+  model CatalogBadRequestProblem extends ProblemDetails {
+    kind: ShopBadRequestProblemKind | "invalid-authorization";
   }
+
+  @error
+  @doc("Your shop has no such product, or it can't be tried on.")
+  model ProductNotFoundProblem extends ProblemDetails {
+    kind: ProductNotFoundProblemKind;
+  }
+
+  @doc("The request could not be completed. See `kind` and `detail` for the reason.")
+  model CatalogBadRequestResponse
+    is NoStoreProblemResponse<400, CatalogBadRequestProblem>;
+
+  @doc("Your shop has no such product.")
+  model ProductNotFoundResponse
+    is NoStoreProblemResponse<404, ProductNotFoundProblem>;
 
   @tag("catalog")
   interface Catalog {
@@ -52,9 +66,15 @@ namespace StudioVaai {
     @useAuth(NoAuth)
     @doc("List your shop's products that can be tried on. Needs no session.")
     listProducts(...ApiVersionHeader, ...ClientApiKeyHeader):
-      | ProductCatalog
-      | ProblemDetailsResponse
-      | InternalServerErrorResponse;
+      | {
+          ...NoStoreResponseHeaders;
+          @statusCode _: 200;
+          @body result: ProductCatalog;
+        }
+      | CatalogBadRequestResponse
+      | SessionForbiddenResponse
+      | NoStoreInternalServerErrorResponse
+      | NotAdmittedResponses;
 
     @get
     @route("/products/by-foreign-id/{foreignId}")
@@ -69,10 +89,16 @@ namespace StudioVaai {
       @path
       foreignId: string,
     ):
-      | ProductDetails
-      | ProblemDetailsResponse
+      | {
+          ...NoStoreResponseHeaders;
+          @statusCode _: 200;
+          @body result: ProductDetails;
+        }
+      | CatalogBadRequestResponse
+      | SessionForbiddenResponse
       | ProductNotFoundResponse
-      | InternalServerErrorResponse;
+      | NoStoreInternalServerErrorResponse
+      | NotAdmittedResponses;
 
     @get
     @route("/products/{productId}")
@@ -85,9 +111,15 @@ namespace StudioVaai {
       ...ClientApiKeyHeader,
       @path productId: string,
     ):
-      | ProductDetails
-      | ProblemDetailsResponse
+      | {
+          ...NoStoreResponseHeaders;
+          @statusCode _: 200;
+          @body result: ProductDetails;
+        }
+      | CatalogBadRequestResponse
+      | SessionForbiddenResponse
       | ProductNotFoundResponse
-      | InternalServerErrorResponse;
+      | NoStoreInternalServerErrorResponse
+      | NotAdmittedResponses;
   }
 }

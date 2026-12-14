@@ -252,7 +252,8 @@ namespace StudioVaai {
       | BodyBadRequestResponse
       | SessionUnauthorizedResponse
       | SessionForbiddenResponse
-      | NoStoreInternalServerErrorResponse;
+      | NoStoreInternalServerErrorResponse
+      | NotAdmittedResponses;
 
     @post
     @route("/bodies")
@@ -275,7 +276,8 @@ namespace StudioVaai {
       | BodyNotFoundResponse
       | BodyValidationFailedResponse
       | BodyUnusableResponse
-      | NoStoreInternalServerErrorResponse;
+      | NoStoreInternalServerErrorResponse
+      | NotAdmittedResponses;
 
     @get
     @route("/bodies")
@@ -291,7 +293,8 @@ namespace StudioVaai {
       | BodyBadRequestResponse
       | SessionUnauthorizedResponse
       | SessionForbiddenResponse
-      | NoStoreInternalServerErrorResponse;
+      | NoStoreInternalServerErrorResponse
+      | NotAdmittedResponses;
 
     @patch
     @route("/bodies/{bodyId}/height")
@@ -318,6 +321,7 @@ namespace StudioVaai {
       | SessionForbiddenResponse
       | BodyNotFoundResponse
       | BodyHeightUnusableResponse
-      | NoStoreInternalServerErrorResponse;
+      | NoStoreInternalServerErrorResponse
+      | NotAdmittedResponses;
   }
 }

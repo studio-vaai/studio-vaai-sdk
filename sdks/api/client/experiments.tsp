@@ -132,7 +132,7 @@ namespace StudioVaai {
 
     @doc("Authentication challenge for this service's API-key authentication.")
     @header("WWW-Authenticate")
-    wwwAuthenticate: string;
+    wwwAuthenticate: "ApiKey";
 
     @body body: void;
   }

@@ -54,6 +54,8 @@ paths:
               description: HTTP authentication challenge for the session credential accepted by this endpoint.
               schema:
                 type: string
+                enum:
+                  - Bearer
             Cache-Control:
               required: true
               schema:
@@ -105,6 +107,25 @@ paths:
                 anyOf:
                   - $ref: '#/components/schemas/BodyValidationFailed'
                   - $ref: '#/components/schemas/BodyUnusableProblem'
+        '429':
+          description: Too many requests from this IP address.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
         '500':
           description: An internal failure prevented the request from being completed.
           headers:
@@ -118,6 +139,19 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/InternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
       tags:
         - body
       requestBody:
@@ -168,6 +202,8 @@ paths:
               description: HTTP authentication challenge for the session credential accepted by this endpoint.
               schema:
                 type: string
+                enum:
+                  - Bearer
             Cache-Control:
               required: true
               schema:
@@ -191,6 +227,25 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/SessionForbiddenProblem'
+        '429':
+          description: Too many requests from this IP address.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
         '500':
           description: An internal failure prevented the request from being completed.
           headers:
@@ -204,6 +259,19 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/InternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
       tags:
         - body
   /bodies/upload-urls:
@@ -249,6 +317,8 @@ paths:
               description: HTTP authentication challenge for the session credential accepted by this endpoint.
               schema:
                 type: string
+                enum:
+                  - Bearer
             Cache-Control:
               required: true
               schema:
@@ -272,6 +342,25 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/SessionForbiddenProblem'
+        '429':
+          description: Too many requests from this IP address.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
         '500':
           description: An internal failure prevented the request from being completed.
           headers:
@@ -285,6 +374,19 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/InternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
       tags:
         - body
       requestBody:
@@ -350,6 +452,8 @@ paths:
               description: HTTP authentication challenge for the session credential accepted by this endpoint.
               schema:
                 type: string
+                enum:
+                  - Bearer
             Cache-Control:
               required: true
               schema:
@@ -399,6 +503,25 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/BodyHeightUnusableProblem'
+        '429':
+          description: Too many requests from this IP address.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
         '500':
           description: An internal failure prevented the request from being completed.
           headers:
@@ -412,6 +535,19 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/InternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
       tags:
         - body
       requestBody:
@@ -523,6 +659,8 @@ paths:
               description: Authentication challenge for this service's API-key authentication.
               schema:
                 type: string
+                enum:
+                  - ApiKey
             Cache-Control:
               required: true
               schema:
@@ -622,6 +760,8 @@ paths:
               description: Authentication challenge for this service's API-key authentication.
               schema:
                 type: string
+                enum:
+                  - ApiKey
             Cache-Control:
               required: true
               schema:
@@ -698,22 +838,88 @@ paths:
       responses:
         '200':
           description: The request has succeeded.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProductCatalog'
         '400':
           description: The request could not be completed. See `kind` and `detail` for the reason.
-          content:
-            application/json:
+          headers:
+            Cache-Control:
+              required: true
               schema:
-                $ref: '#/components/schemas/ProblemDetails'
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/CatalogBadRequestProblem'
+        '403':
+          description: The shop, Origin, or session scope does not permit this request.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SessionForbiddenProblem'
+        '429':
+          description: Too many requests from this IP address.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
         '500':
-          description: The service could not complete the request. The request may be retried.
-          content:
-            application/json:
+          description: An internal failure prevented the request from being completed.
+          headers:
+            Cache-Control:
+              required: true
               schema:
-                $ref: '#/components/schemas/ProblemDetails'
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
       tags:
         - catalog
       security:
@@ -735,28 +941,101 @@ paths:
       responses:
         '200':
           description: The request has succeeded.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProductDetails'
         '400':
           description: The request could not be completed. See `kind` and `detail` for the reason.
-          content:
-            application/json:
+          headers:
+            Cache-Control:
+              required: true
               schema:
-                $ref: '#/components/schemas/ProblemDetails'
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/CatalogBadRequestProblem'
+        '403':
+          description: The shop, Origin, or session scope does not permit this request.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SessionForbiddenProblem'
         '404':
           description: Your shop has no such product.
-          content:
-            application/json:
+          headers:
+            Cache-Control:
+              required: true
               schema:
-                $ref: '#/components/schemas/ProblemDetails'
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProductNotFoundProblem'
+        '429':
+          description: Too many requests from this IP address.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
         '500':
-          description: The service could not complete the request. The request may be retried.
-          content:
-            application/json:
+          description: An internal failure prevented the request from being completed.
+          headers:
+            Cache-Control:
+              required: true
               schema:
-                $ref: '#/components/schemas/ProblemDetails'
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
       tags:
         - catalog
       security:
@@ -777,28 +1056,101 @@ paths:
       responses:
         '200':
           description: The request has succeeded.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProductDetails'
         '400':
           description: The request could not be completed. See `kind` and `detail` for the reason.
-          content:
-            application/json:
+          headers:
+            Cache-Control:
+              required: true
               schema:
-                $ref: '#/components/schemas/ProblemDetails'
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/CatalogBadRequestProblem'
+        '403':
+          description: The shop, Origin, or session scope does not permit this request.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SessionForbiddenProblem'
         '404':
           description: Your shop has no such product.
-          content:
-            application/json:
+          headers:
+            Cache-Control:
+              required: true
               schema:
-                $ref: '#/components/schemas/ProblemDetails'
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProductNotFoundProblem'
+        '429':
+          description: Too many requests from this IP address.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
         '500':
-          description: The service could not complete the request. The request may be retried.
-          content:
-            application/json:
+          description: An internal failure prevented the request from being completed.
+          headers:
+            Cache-Control:
+              required: true
               schema:
-                $ref: '#/components/schemas/ProblemDetails'
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
       tags:
         - catalog
       security:
@@ -867,6 +1219,8 @@ paths:
               description: HTTP authentication challenge for the session credential accepted by this endpoint.
               schema:
                 type: string
+                enum:
+                  - Bearer
             Cache-Control:
               required: true
               schema:
@@ -903,6 +1257,25 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/TryOnNotFoundProblem'
+        '429':
+          description: Too many requests from this IP address.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
         '500':
           description: An internal failure prevented the request from being completed.
           headers:
@@ -916,6 +1289,19 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/InternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
       tags:
         - try-on
       x-internal: true
@@ -991,6 +1377,8 @@ paths:
               description: HTTP authentication challenge for the session credential accepted by this endpoint.
               schema:
                 type: string
+                enum:
+                  - Bearer
             Cache-Control:
               required: true
               schema:
@@ -1027,6 +1415,25 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/TryOnNotFoundProblem'
+        '429':
+          description: Too many requests from this IP address.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
         '500':
           description: An internal failure prevented the request from being completed.
           headers:
@@ -1040,6 +1447,19 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/InternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
       tags:
         - try-on
   /products/{productId}/try-on:
@@ -1103,6 +1523,8 @@ paths:
               description: HTTP authentication challenge for the session credential accepted by this endpoint.
               schema:
                 type: string
+                enum:
+                  - Bearer
             Cache-Control:
               required: true
               schema:
@@ -1167,6 +1589,25 @@ paths:
                 anyOf:
                   - $ref: '#/components/schemas/TryOnGarmentTooSmall'
                   - $ref: '#/components/schemas/TryOnGarmentTooLarge'
+        '429':
+          description: Too many requests from this IP address.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
         '500':
           description: An internal failure prevented the request from being completed.
           headers:
@@ -1244,6 +1685,8 @@ paths:
               description: HTTP authentication challenge for the session credential accepted by this endpoint.
               schema:
                 type: string
+                enum:
+                  - Bearer
             Cache-Control:
               required: true
               schema:
@@ -1267,6 +1710,25 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/SessionForbiddenProblem'
+        '429':
+          description: Too many requests from this IP address.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
         '500':
           description: The service could not complete the session operation.
           headers:
@@ -1280,12 +1742,25 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/SessionInternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
       tags:
         - session
     delete:
       operationId: deleteSession
       summary: End a session
-      description: End the current Bearer or cookie session now. Its photos and bodies are deleted within minutes, its try-ons 60 days after they were made. Invalidates the credential and clears the cookie in cookie mode.
+      description: End the current Bearer or cookie session now. Its photos and bodies are deleted within minutes, its try-ons 60 days after they were made. Invalidates the credential and clears the shop's session cookie.
       parameters:
         - $ref: '#/components/parameters/ApiVersionHeader'
         - $ref: '#/components/parameters/ClientApiKeyHeader'
@@ -1300,7 +1775,7 @@ paths:
                 enum:
                   - no-store
             Set-Cookie:
-              required: false
+              required: true
               schema:
                 type: string
         '400':
@@ -1324,6 +1799,8 @@ paths:
               description: HTTP authentication challenge for the session credential accepted by this endpoint.
               schema:
                 type: string
+                enum:
+                  - Bearer
             Cache-Control:
               required: true
               schema:
@@ -1347,6 +1824,25 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/SessionForbiddenProblem'
+        '429':
+          description: Too many requests from this IP address.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
         '500':
           description: The service could not complete the session operation.
           headers:
@@ -1360,6 +1856,19 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/SessionInternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
       tags:
         - session
   /session/bearer:
@@ -1410,6 +1919,25 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/SessionForbiddenProblem'
+        '429':
+          description: Too many requests from this IP address.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
         '500':
           description: The service could not complete the session operation.
           headers:
@@ -1423,6 +1951,19 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/SessionInternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
       tags:
         - session
       requestBody:
@@ -1476,6 +2017,8 @@ paths:
               description: HTTP authentication challenge for the session credential accepted by this endpoint.
               schema:
                 type: string
+                enum:
+                  - Bearer
             Cache-Control:
               required: true
               schema:
@@ -1499,6 +2042,25 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/SessionForbiddenProblem'
+        '429':
+          description: Too many requests from this IP address.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
         '500':
           description: The service could not complete the session operation.
           headers:
@@ -1512,6 +2074,19 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/SessionInternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
       tags:
         - session
       security:
@@ -1571,6 +2146,25 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/SessionForbiddenProblem'
+        '429':
+          description: Too many requests from this IP address.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
         '500':
           description: The service could not complete the session operation.
           headers:
@@ -1584,6 +2178,19 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/SessionInternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
       tags:
         - session
       requestBody:
@@ -1646,6 +2253,25 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/SessionForbiddenProblem'
+        '429':
+          description: Too many requests from this IP address.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
         '500':
           description: The service could not complete the session operation.
           headers:
@@ -1659,6 +2285,19 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/SessionInternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
       tags:
         - session
       security:
@@ -1703,13 +2342,15 @@ paths:
               schema:
                 $ref: '#/components/schemas/SessionBadRequestProblem'
         '401':
-          description: The session credential is missing, malformed, invalid, expired, or used with the wrong transport.
+          description: The session cookie is missing, malformed, invalid, expired, or a bearer token was sent instead.
           headers:
             WWW-Authenticate:
               required: true
               description: HTTP authentication challenge for the session credential accepted by this endpoint.
               schema:
                 type: string
+                enum:
+                  - Cookie
             Cache-Control:
               required: true
               schema:
@@ -1733,6 +2374,25 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/SessionForbiddenProblem'
+        '429':
+          description: Too many requests from this IP address.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
         '500':
           description: The service could not complete the session operation.
           headers:
@@ -1746,6 +2406,19 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/SessionInternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
       tags:
         - session
       security:
@@ -1798,6 +2471,8 @@ paths:
               description: HTTP authentication challenge for the session credential accepted by this endpoint.
               schema:
                 type: string
+                enum:
+                  - Bearer
             Cache-Control:
               required: true
               schema:
@@ -1849,6 +2524,25 @@ paths:
                 anyOf:
                   - $ref: '#/components/schemas/TryOnGarmentTooSmall'
                   - $ref: '#/components/schemas/TryOnGarmentTooLarge'
+        '429':
+          description: Too many requests from this IP address.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
         '500':
           description: An internal failure prevented the request from being completed.
           headers:
@@ -1862,6 +2556,19 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/InternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
       tags:
         - try-on
 security:
@@ -2041,6 +2748,25 @@ components:
       allOf:
         - $ref: '#/components/schemas/ProblemDetails'
       description: The image was rejected and no body was created.
+    CatalogBadRequestProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - invalid-request
+            - unsupported-api-version
+            - client-api-key-required
+            - client-api-key-header-invalid
+            - client-api-key-malformed
+            - origin-header-invalid
+            - origin-not-a-url
+            - invalid-authorization
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: The shop client API key, the Origin or a header is missing or malformed.
     CookieSessionCreated:
       type: object
       required:
@@ -2577,6 +3303,18 @@ components:
             $ref: '#/components/schemas/ProductVariant'
           description: Every variant that can be tried on.
       description: 'What the API knows about a product: its variants. Names, prices, photos and ordering stay with your storefront.'
+    ProductNotFoundProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - product-not-found
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: Your shop has no such product, or it can't be tried on.
     ProductSummary:
       type: object
       required:
@@ -2606,6 +3344,18 @@ components:
           description: Your shop's own id for this combination, such as its variant id or SKU, when the product names one. Use it to add the variant to the cart directly.
           example: '44718293'
       description: One sellable combination of a product. Pass its `id` to `createTryOn`.
+    RateLimitedProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - rate-limited
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: Too many requests from this IP address. Retry after the number of seconds in `Retry-After`.
     RecommendedSize:
       type: object
       required:
