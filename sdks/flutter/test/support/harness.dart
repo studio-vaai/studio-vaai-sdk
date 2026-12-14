@@ -295,8 +295,9 @@ bool primaryEnabled(WidgetTester tester) =>
     null;
 
 /// Shorthands for the flow's dispatches a shopper would tap.
-void consent(Harness h) =>
-    experienceOf(h).dispatchShopper(SessionFlowAction(SetConsentSessionAction(true)));
+void consent(Harness h) => experienceOf(h).dispatchShopper(
+  SessionFlowAction(SetConsentSessionAction(DataProcessingConsent(textHash: 'text'))),
+);
 
 Future<void> settleView(WidgetTester tester, Harness h, bool Function(FlowView view) done) async {
   await settle(tester, () => done(experienceOf(h).view));

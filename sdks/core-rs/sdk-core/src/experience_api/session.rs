@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use api::{ApiClient, ApiError, ApiProblem, CreateBearerSessionBody, CreateCookieSessionBody};
-use state_machine::{BackendError, Outcome};
+use state_machine::{BackendError, DataProcessingConsent, Outcome};
 
 use super::outcomes::{classify_experience_api_error, failed};
 
@@ -26,6 +26,7 @@ pub enum ExperienceEstablishment {
 pub async fn establish_experience_session(
     client: Arc<ApiClient>,
     host: Arc<dyn SessionEstablishmentHost>,
+    consent: DataProcessingConsent,
 ) -> ExperienceEstablishment {
     use ExperienceEstablishment::{Ended, Established};
     let ended = |outcome| Ended { outcome };
@@ -42,7 +43,7 @@ pub async fn establish_experience_session(
         .create_cookie_session(CreateCookieSessionBody {
             cookie_challenge,
             data_processing_consent: true,
-            consent_hash: None,
+            consent_hash: consent.text_hash.clone(),
         })
         .await;
     if !host.is_current() {
@@ -64,7 +65,7 @@ pub async fn establish_experience_session(
             let bearer = client
                 .create_bearer_session(CreateBearerSessionBody {
                     data_processing_consent: true,
-                    consent_hash: None,
+                    consent_hash: consent.text_hash,
                 })
                 .await;
             if !host.is_current() {

@@ -336,10 +336,9 @@ pub struct CreateCookieSessionBody {
     /// The shopper has explicitly consented to processing their photo and body measurements. Must be `true`.
     #[serde(rename = "dataProcessingConsent")]
     pub data_processing_consent: bool,
-    /// Which of our consent texts the shopper agreed to: the hash our docs show for its version and language. Send it when your own interface shows them; our SDKs, which show their own text, omit it.
-    #[serde(rename = "consentHash", default, skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "uniffi", uniffi(default))]
-    pub consent_hash: Option<String>,
+    /// Which of our consent texts the shopper agreed to: the hash our docs show for its version and language.
+    #[serde(rename = "consentHash")]
+    pub consent_hash: String,
     /// Challenge returned by prepareCookieSession. Send unchanged within 60 seconds, using the same shop client key and registered Origin, with credentials included so the browser can return the preparation cookie. The challenge is not a session credential.
     #[serde(rename = "cookieChallenge")]
     pub cookie_challenge: String,
@@ -407,10 +406,9 @@ pub struct CreateBearerSessionBody {
     /// The shopper has explicitly consented to processing their photo and body measurements. Must be `true`.
     #[serde(rename = "dataProcessingConsent")]
     pub data_processing_consent: bool,
-    /// Which of our consent texts the shopper agreed to: the hash our docs show for its version and language. Send it when your own interface shows them; our SDKs, which show their own text, omit it.
-    #[serde(rename = "consentHash", default, skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "uniffi", uniffi(default))]
-    pub consent_hash: Option<String>,
+    /// Which of our consent texts the shopper agreed to: the hash our docs show for its version and language.
+    #[serde(rename = "consentHash")]
+    pub consent_hash: String,
 }
 
 impl crate::runtime::WireModel for CreateBearerSessionBody {

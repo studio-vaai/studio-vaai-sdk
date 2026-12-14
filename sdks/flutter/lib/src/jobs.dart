@@ -231,8 +231,8 @@ final class ExperienceJobRunner {
     switch (job) {
       case SessionJobVariant(job: RestoreSessionJob()):
         return _restore();
-      case SessionJobVariant(job: CreateSessionJob()):
-        return _establish(_sdk._transportFor(job));
+      case SessionJobVariant(job: CreateSessionJob(:final dataProcessingConsent)):
+        return _establish(_sdk._transportFor(job), dataProcessingConsent);
       default:
         final transport = _sdk._transportFor(job);
         final refresh = await _credentials.refreshIfNeeded(transport: transport, nowMs: _nowMs());
@@ -257,12 +257,12 @@ final class ExperienceJobRunner {
   }
 
   /// A native app keeps no cookie jar, so it always takes a bearer session.
-  Future<Outcome> _establish(HttpTransport transport) async {
+  Future<Outcome> _establish(HttpTransport transport, DataProcessingConsent consent) async {
     final epoch = _credentials.beginEstablishment();
     final client = _sdk.api.withTransport(transport: transport);
     try {
       final created = await client.createBearerSession(
-        body: CreateBearerSessionBody(dataProcessingConsent: true),
+        body: CreateBearerSessionBody(dataProcessingConsent: true, consentHash: consent.textHash),
       );
       if (created.token.isEmpty) return UnknownOutcome();
       final installed = _credentials.install(

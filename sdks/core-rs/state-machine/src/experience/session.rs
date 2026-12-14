@@ -11,14 +11,14 @@ use crate::domain::*;
 use crate::error::Rejection;
 
 /// Consent and the session.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum SessionAction {
     /// Accepts or declines consent on the introduction.
     SetConsent {
-        /// Whether the shopper consents; declining drops the new photo and
+        /// The shopper's consent to the text shown; declining (`None`) drops the new photo and
         /// a session being created. The checkbox is unavailable after session creation.
-        accepted: bool,
+        consent: Option<DataProcessingConsent>,
     },
     /// Restores the stored session again after restoring it failed. A
     /// failed creation needs no action: choosing a photo source creates the
@@ -35,20 +35,20 @@ impl DefaultController {
     ) -> Result<(), Rejection> {
         self.visible()?;
         match action {
-            SessionAction::SetConsent { accepted } => {
+            SessionAction::SetConsent { consent } => {
                 if !matches!(self.navigation.screen, Screen::Introduction)
                     || snapshot.session == SessionPhase::Ready
                 {
                     return Err(Rejection::ConsentFormInactive);
                 }
-                if !accepted {
+                if consent.is_none() {
                     self.dismiss_modal(plan);
                     self.end_change(plan, true);
                     if snapshot.session == SessionPhase::Creating {
                         plan.command(Purpose::Other, SessionCommand::Reset);
                     }
                 }
-                self.consent_given = accepted;
+                self.consent = consent;
                 self.issue
                     .take_if(|issue| matches!(issue, Issue::ConsentRequired));
             }
@@ -97,7 +97,7 @@ impl DefaultController {
                 self.forget_body();
                 self.enter(Screen::Introduction, plan);
                 self.presentation.auto_start = AutoStart::Disarmed;
-                self.consent_given = false;
+                self.consent = None;
             }
         }
         Ok(())
@@ -106,7 +106,7 @@ impl DefaultController {
     /// Whether the shopper consented: on this flow's introduction, or by
     /// the session there is or is being created, which implies it.
     pub(super) fn consented(&self, snapshot: &DomainSnapshot) -> bool {
-        self.consent_given
+        self.consent.is_some()
             || matches!(
                 snapshot.session,
                 SessionPhase::Creating | SessionPhase::Ready
@@ -116,13 +116,13 @@ impl DefaultController {
     /// Creates the session with the consent the shopper gave this flow;
     /// refused without it.
     pub(super) fn create_session(&self, plan: &mut Plan) -> Result<(), Rejection> {
-        if !self.consent_given {
+        let Some(consent) = &self.consent else {
             return Err(Rejection::ConsentRequired);
-        }
+        };
         plan.command(
             Purpose::Other,
             SessionCommand::Create {
-                data_processing_consent: DataProcessingConsent::Granted,
+                data_processing_consent: consent.clone(),
             },
         );
         Ok(())

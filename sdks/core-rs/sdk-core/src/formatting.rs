@@ -48,10 +48,21 @@ impl MessageCatalog {
         self.0.format_to_parts(&key, &arguments).map(Into::into)
     }
 
-    /// A host override compiled against the shipped catalog's locale data.
-    pub fn compile(&self, source: String) -> Result<Arc<Message>, FormattingError> {
+    /// The hash that names the consent text this catalog shows, for the
+    /// shopper's `DataProcessingConsent`.
+    pub fn consent_hash(&self) -> String {
+        self.0.consent_hash().to_owned()
+    }
+
+    /// A host's replacement for the message `key`, compiled against the shipped
+    /// catalog's locale data. The messages of the consent text can't be replaced.
+    pub fn compile_override(
+        &self,
+        key: String,
+        source: String,
+    ) -> Result<Arc<Message>, FormattingError> {
         self.0
-            .compile(&source)
+            .compile_override(&key, &source)
             .map(|message| Arc::new(Message(message)))
             .map_err(|error| FormattingError::InvalidMessage {
                 message: error.message,

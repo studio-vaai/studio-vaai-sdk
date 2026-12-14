@@ -206,8 +206,11 @@ import 'package:studio_vaai/studio_vaai.dart';
 final sdk = StudioVaai(clientApiKey: 'sv_client_...');
 final product = await sdk.product(productId);
 
-// Only once the shopper has agreed to the processing of their photo.
-final journey = await sdk.startTryOn(consent: DataProcessingConsent.granted);
+// Only once the shopper has agreed to our consent text. Its hash says which version and
+// language you showed: https://docs.studio-vaai.com/api/consent
+final journey = await sdk.startTryOn(
+  consent: DataProcessingConsent(textHash: consentHash),
+);
 journey.showProduct(product);
 final body = await journey.uploadPhoto(photoBytes, mimeType: 'image/jpeg');
 await journey.setHeight(body.estimatedHeightCm);

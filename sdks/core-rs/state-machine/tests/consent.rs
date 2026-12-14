@@ -74,7 +74,8 @@ fn pick_photo(flow: &DefaultTryOnFlow) {
 }
 
 fn consent(flow: &DefaultTryOnFlow, accepted: bool) -> Result<FlowUpdate, TryOnError> {
-    flow.dispatch(SessionAction::SetConsent { accepted }.into())
+    let consent = accepted.then(|| DataProcessingConsent::new("text"));
+    flow.dispatch(SessionAction::SetConsent { consent }.into())
 }
 
 fn rejected(reason: Rejection) -> TryOnError {
@@ -84,7 +85,7 @@ fn rejected(reason: Rejection) -> TryOnError {
 /// The session job that creates a session with the shopper's consent.
 fn creating() -> SessionJob {
     SessionJob::Create {
-        data_processing_consent: DataProcessingConsent::Granted,
+        data_processing_consent: DataProcessingConsent::new("text"),
     }
 }
 

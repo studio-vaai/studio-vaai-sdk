@@ -36,6 +36,7 @@ final class _Host implements TryOnRendererHost {
 final _noFixtures = File('test/fixtures/guide.heic').existsSync() ? false : 'no test fixtures';
 
 void main() {
+  final consent = DataProcessingConsent(textHash: 'text');
   late ScriptedApi api;
   late StudioVaai sdk;
   late ScriptedDevices devices;
@@ -67,7 +68,7 @@ void main() {
     e.attachRenderer(_Host(), foreground: true, canAddToCart: false);
     expect(e.open(), isTrue);
     await settle(e, (v) => v.domain.session != SessionPhase.restoring);
-    e.dispatchShopper(SessionFlowAction(SetConsentSessionAction(true)));
+    e.dispatchShopper(SessionFlowAction(SetConsentSessionAction(consent)));
     return e;
   }
 
@@ -83,7 +84,7 @@ void main() {
     expect(e.view.screen, isA<IntroductionScreenView>());
     await settle(e, (v) => v.domain.session != SessionPhase.restoring);
 
-    e.dispatchShopper(SessionFlowAction(SetConsentSessionAction(true)));
+    e.dispatchShopper(SessionFlowAction(SetConsentSessionAction(consent)));
     e.dispatchShopper(PhotoFlowAction(BeginSourcePhotoAction(PhotoSource.library_)));
     expect(e.view.modal, isA<PickerModal>());
     await settle(e, (v) => v.screen is HeightScreenView);
@@ -290,7 +291,7 @@ void main() {
     test('a relaunch restores the session, the photo and the height', () async {
       final first = await launch();
       expect(first.view.domain.session, SessionPhase.absent);
-      first.dispatchShopper(SessionFlowAction(SetConsentSessionAction(true)));
+      first.dispatchShopper(SessionFlowAction(SetConsentSessionAction(consent)));
       first.dispatchShopper(PhotoFlowAction(BeginSourcePhotoAction(PhotoSource.library_)));
       await settle(first, (v) => v.screen is HeightScreenView);
       first.dispatchShopper(HeightFlowAction(EditHeightAction(181)));
@@ -319,7 +320,7 @@ void main() {
       final media = second.view.domain.photo!.media;
       expect(second.photo(media)?.url, 'https://images.example.test/body.webp');
       // The shopper goes on from where they were: no new photo.
-      second.dispatchShopper(SessionFlowAction(SetConsentSessionAction(true)));
+      second.dispatchShopper(SessionFlowAction(SetConsentSessionAction(consent)));
       expect(api.sent('POST /bodies'), hasLength(1));
     });
 
@@ -374,12 +375,12 @@ void main() {
       };
       final e = await launch();
       addTearDown(e.dispose);
-      e.dispatchShopper(SessionFlowAction(SetConsentSessionAction(true)));
+      e.dispatchShopper(SessionFlowAction(SetConsentSessionAction(consent)));
       // The library starts the session once a photo is chosen.
       e.dispatchShopper(PhotoFlowAction(BeginSourcePhotoAction(PhotoSource.library_)));
       await settle(e, (v) => v.domain.session == SessionPhase.creating);
       // The shopper withdraws consent before the API answers.
-      e.dispatchShopper(SessionFlowAction(SetConsentSessionAction(false)));
+      e.dispatchShopper(SessionFlowAction(SetConsentSessionAction(null)));
       await settle(e, (v) => v.domain.session == SessionPhase.absent);
       gate.complete();
       await Future<void>.delayed(const Duration(milliseconds: 30));
@@ -398,7 +399,7 @@ void main() {
       e.attachRenderer(_Host(), foreground: true, canAddToCart: false);
       e.open();
       await settle(e, (v) => v.domain.session != SessionPhase.restoring);
-      e.dispatchShopper(SessionFlowAction(SetConsentSessionAction(true)));
+      e.dispatchShopper(SessionFlowAction(SetConsentSessionAction(consent)));
       e.dispatchShopper(PhotoFlowAction(BeginSourcePhotoAction(PhotoSource.library_)));
       await settle(e, (v) => v.screen is HeightScreenView);
       expect(store.values, isEmpty);

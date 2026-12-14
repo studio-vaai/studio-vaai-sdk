@@ -3,8 +3,14 @@ import type { VariantLabel } from "../../build/wasm2/studio_vaai_core.js";
 
 export type { MessageId } from "../../build/message-types.js";
 
+/** The consent text. The shopper agrees to exactly this wording, so a host can't replace it. */
+export type ConsentMessageId =
+  | "sessionIntro.consentLegal"
+  | "sessionIntro.withdrawalDisclosureBody"
+  | "sessionIntro.legalFooter";
+
 /** A complete caller-supplied MF2 catalog; adding an SDK message adds a required key. */
-export type MessageSource = Readonly<Record<MessageId, string>>;
+export type MessageSource = Readonly<Record<Exclude<MessageId, ConsentMessageId>, string>>;
 /** Partial overrides may also add caller-owned message IDs. */
 export type MessageOverrides = Readonly<Partial<MessageSource> & Record<string, string>>;
 
@@ -46,6 +52,8 @@ export interface MessageFormatter {
   readonly locale: string;
   /** The shipped SDK text language, before caller overrides. */
   readonly catalogLocale: string;
+  /** Names the consent text shown, for the shopper's `DataProcessingConsent`. */
+  readonly consentHash: string;
   format(key: string, values?: MessageValues): FormattedMessage | undefined;
   dispose(): void;
 }

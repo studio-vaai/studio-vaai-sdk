@@ -66,7 +66,8 @@ final class StudioVaai {
   }
 
   /// Starts a try-on session. Call it only once the shopper has consented to
-  /// the processing of their photo: [consent] attests that consent.
+  /// the processing of their photo and body measurements: [consent] attests
+  /// that, with the hash of the consent text your interface showed.
   Future<TryOnJourney> startTryOn({required DataProcessingConsent consent}) =>
       TryOnJourney._start(this, consent);
 

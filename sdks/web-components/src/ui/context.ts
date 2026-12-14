@@ -120,6 +120,11 @@ export class SvUiContext {
     }
   }
 
+  /** Names the consent text shown, for the shopper's consent; undefined until messages are ready. */
+  get consentHash(): string | undefined {
+    return this.#formatter?.consentHash;
+  }
+
   format(key: string, values?: MessageValues): FormattedMessage | undefined {
     return this.#formatter?.format(key, values);
   }

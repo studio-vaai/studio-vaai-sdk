@@ -45,7 +45,7 @@ export function createMessageFormatter(
 ): MessageFormatter {
   const catalog = new MessageCatalog(locale, overrides !== undefined);
   const cache = new Map<string, FormattedMessage | undefined>();
-  const compiled = new Map<string, ReturnType<typeof catalog.compile>>();
+  const compiled = new Map<string, ReturnType<typeof catalog.compileOverride>>();
   const dispose = () => {
     for (const message of compiled.values()) {
       if (Message.instanceOf(message)) {
@@ -56,7 +56,7 @@ export function createMessageFormatter(
   };
   try {
     for (const [key, source] of Object.entries(overrides ?? {})) {
-      compiled.set(key, catalog.compile(source));
+      compiled.set(key, catalog.compileOverride(key, source));
     }
   } catch (error) {
     dispose();
@@ -65,6 +65,7 @@ export function createMessageFormatter(
   return {
     locale: catalog.locale(),
     catalogLocale: catalog.catalogLocale(),
+    consentHash: catalog.consentHash(),
     format(key: string, values: MessageValues = {}): FormattedMessage | undefined {
       const cacheable = Object.keys(values).length === 0;
       if (cacheable && cache.has(key)) {

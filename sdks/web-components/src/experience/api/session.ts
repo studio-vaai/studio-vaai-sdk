@@ -263,7 +263,8 @@ export function apiSession(
     // Let Rust observe transport cancellation at the current request boundary.
     const result = await withRequestSignal(
       signal,
-      async (scoped) => await establishExperienceSession(scoped, { isCurrent }),
+      async (scoped) =>
+        await establishExperienceSession(scoped, { isCurrent }, job.inner.dataProcessingConsent),
     );
     if (ExperienceEstablishment.Ended.instanceOf(result)) {
       return result.inner.outcome;

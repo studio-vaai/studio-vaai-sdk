@@ -12,6 +12,7 @@
 //! ("A, B und C"). Locale data comes from CLDR: plural rules and number
 //! symbols through the MF2 engine, list patterns through ICU4X.
 
+mod consent;
 mod locale;
 mod variant_label;
 pub use locale::canonicalize_locale;
@@ -217,9 +218,20 @@ impl Catalog {
         Some(format(&self.inner, id, arguments))
     }
 
-    /// Compiles MF2 `source` — a host's override — against this catalog's
-    /// exact formatting locale, with its CLDR number and plural data.
-    pub fn compile(&self, source: &str) -> Result<Message, CompileError> {
+    /// Compiles `source`, a host's replacement for the message `key`. The
+    /// messages of the consent text can't be replaced.
+    pub fn compile_override(&self, key: &str, source: &str) -> Result<Message, CompileError> {
+        if consent::contains(key) {
+            return Err(CompileError {
+                message: format!("{key} is part of the consent text, which can't be replaced"),
+            });
+        }
+        self.compile(source)
+    }
+
+    /// Compiles MF2 `source` against this catalog's exact formatting locale,
+    /// with its CLDR number and plural data.
+    fn compile(&self, source: &str) -> Result<Message, CompileError> {
         let parsed = mf2_syntax::parse_model(source);
         let model = match parsed.message {
             Some(model) if parsed.diagnostics.is_empty() => model,

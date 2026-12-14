@@ -138,8 +138,13 @@ fn a_whole_journey_with_a_fake_adapter() {
     .unwrap();
     pump(&session, &driver);
     flow.dispatch(PresenceAction::Open.into()).unwrap();
-    flow.dispatch(SessionAction::SetConsent { accepted: true }.into())
-        .unwrap();
+    flow.dispatch(
+        SessionAction::SetConsent {
+            consent: Some(DataProcessingConsent::new("text")),
+        }
+        .into(),
+    )
+    .unwrap();
     // A web adapter opens its picker synchronously, inside this gesture.
     flow.dispatch(
         PhotoAction::BeginSource {

@@ -59,8 +59,8 @@ namespace StudioVaai {
     @doc("The shopper has explicitly consented to processing their photo and body measurements. Must be `true`.")
     dataProcessingConsent: true;
 
-    @doc("Which of our consent texts the shopper agreed to: the hash our docs show for its version and language. Send it when your own interface shows them; our SDKs, which show their own text, omit it.")
-    consentHash?: string;
+    @doc("Which of our consent texts the shopper agreed to: the hash our docs show for its version and language.")
+    consentHash: string;
 
     @doc("Challenge returned by prepareCookieSession. Send unchanged within 60 seconds, using the same shop client key and registered Origin, with credentials included so the browser can return the preparation cookie. The challenge is not a session credential.")
     cookieChallenge: string;
@@ -71,8 +71,8 @@ namespace StudioVaai {
     @doc("The shopper has explicitly consented to processing their photo and body measurements. Must be `true`.")
     dataProcessingConsent: true;
 
-    @doc("Which of our consent texts the shopper agreed to: the hash our docs show for its version and language. Send it when your own interface shows them; our SDKs, which show their own text, omit it.")
-    consentHash?: string;
+    @doc("Which of our consent texts the shopper agreed to: the hash our docs show for its version and language.")
+    consentHash: string;
   }
 
   @doc("Created cookie session metadata. The credential is delivered only through Set-Cookie and is inaccessible to JavaScript.")

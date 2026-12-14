@@ -6,6 +6,7 @@ export {
   createMessageFormatter,
 } from "./formatting/index.js";
 export type {
+  ConsentMessageId,
   MessageId,
   MessageSource,
   MessageOverrides,

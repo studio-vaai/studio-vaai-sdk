@@ -249,7 +249,7 @@ describe("stateless session intro", () => {
     expect(
       screen.shadowRoot?.querySelector('a[href="https://studio-vaai.com/try-on/privacy"]')
         ?.textContent,
-    ).toBe("Datenschutzerklärung");
+    ).toBe("Datenschutzerklärung der studio vaai GmbH");
     expect(
       screen.shadowRoot?.querySelector('a[href="https://studio-vaai.com/try-on/terms"]')
         ?.textContent,
@@ -257,7 +257,6 @@ describe("stateless session intro", () => {
     context.configure({
       messages: {
         "sessionIntro.sheetTitle": "Shop intro",
-        "sessionIntro.legalFooter": "<img src=x onerror=alert(1)>",
         "surface.backSr": "Return",
         "surface.closeSr": "Dismiss",
       },
@@ -267,8 +266,6 @@ describe("stateless session intro", () => {
     expect(shell.heading).toBe("Shop intro");
     expect(shell.shadowRoot?.querySelector(".back")?.getAttribute("aria-label")).toBe("Return");
     expect(shell.shadowRoot?.querySelector(".close")?.getAttribute("aria-label")).toBe("Dismiss");
-    expect(screen.shadowRoot?.querySelector(".legal")?.textContent).toContain("<img");
-    expect(screen.shadowRoot?.querySelector(".legal img")).toBeNull();
     detach();
   });
 });

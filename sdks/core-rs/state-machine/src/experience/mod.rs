@@ -92,9 +92,9 @@ pub(crate) struct DefaultController {
     presence: Presence,
     /// The screen, with what only it keeps, and the modal.
     navigation: Navigation,
-    /// Whether the shopper consented on this flow's introduction; a reset
+    /// The consent the shopper gave on this flow's introduction; a reset
     /// clears it.
-    consent_given: bool,
+    consent: Option<DataProcessingConsent>,
     /// The photo change under way, if any.
     photo_change: Option<PhotoChange>,
     /// The height last confirmed, and a deferred SetHeight failure.
@@ -147,7 +147,7 @@ impl DefaultController {
                 screen: Screen::Introduction,
                 modal: None,
             },
-            consent_given: false,
+            consent: None,
             photo_change: None,
             height: HeightEntry::default(),
             selection,

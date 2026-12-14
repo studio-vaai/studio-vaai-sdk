@@ -62,11 +62,22 @@ pub enum SessionPhase {
 /// The shopper's explicit consent to processing their photo and body
 /// measurements, as the API's `dataProcessingConsent` attests it. There is
 /// only a granted one: no session is created without it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
-pub enum DataProcessingConsent {
-    /// The shopper explicitly consented.
-    Granted,
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct DataProcessingConsent {
+    /// The consent text the shopper read and agreed to, as the API's
+    /// `consentHash` names it.
+    pub text_hash: String,
+}
+
+impl DataProcessingConsent {
+    /// The consent of a shopper who agreed to the text `text_hash` names.
+    #[must_use]
+    pub fn new(text_hash: impl Into<String>) -> Self {
+        Self {
+            text_hash: text_hash.into(),
+        }
+    }
 }
 
 /// What a client asks of the session.
@@ -106,7 +117,7 @@ pub enum SessionJob {
     /// Create a session with the shopper's consent, and keep its secret;
     /// report `Ready` or a failure.
     Create {
-        /// The consent to send, as the API's `dataProcessingConsent`.
+        /// The consent to send.
         data_processing_consent: DataProcessingConsent,
     },
 }

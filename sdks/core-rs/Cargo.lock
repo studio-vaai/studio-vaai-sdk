@@ -387,6 +387,8 @@ dependencies = [
  "mf2-locale-data",
  "mf2-runtime",
  "mf2-syntax",
+ "serde",
+ "serde_json",
  "writeable",
 ]
 

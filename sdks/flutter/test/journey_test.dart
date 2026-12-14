@@ -6,6 +6,7 @@ import 'package:studio_vaai/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  final consent = DataProcessingConsent(textHash: 'text');
   late ScriptedApi api;
   late StudioVaai sdk;
 
@@ -38,11 +39,14 @@ void main() {
     final product = await sdk.product(ScriptedApi.productId);
     expect(product.variants.map((v) => v.foreignVariantIds['size']), ['M', 'L']);
 
-    final journey = await sdk.startTryOn(consent: DataProcessingConsent.granted);
+    final journey = await sdk.startTryOn(consent: consent);
     addTearDown(journey.dispose);
     expect(journey.snapshot.session, SessionPhase.ready);
     final created = api.sent('POST /session/bearer').single;
-    expect(jsonDecode(utf8.decode(created.body!)), {'dataProcessingConsent': true});
+    expect(jsonDecode(utf8.decode(created.body!)), {
+      'dataProcessingConsent': true,
+      'consentHash': 'text',
+    });
 
     final events = <DomainEvent>[];
     journey.events.listen(events.add);
@@ -102,7 +106,7 @@ void main() {
       'kind': 'body-validation-failed',
       'reason': 'no_human_detected',
     });
-    final journey = await sdk.startTryOn(consent: DataProcessingConsent.granted);
+    final journey = await sdk.startTryOn(consent: consent);
     addTearDown(journey.dispose);
     journey.showProduct(await sdk.product(ScriptedApi.productId));
     await expectLater(
@@ -129,7 +133,7 @@ void main() {
       'reason': 'garment_too_small',
       'tryOnId': '0192f0e0-0000-7000-8000-0000000200ff',
     });
-    final journey = await sdk.startTryOn(consent: DataProcessingConsent.granted);
+    final journey = await sdk.startTryOn(consent: consent);
     addTearDown(journey.dispose);
     journey.showProduct(await sdk.product(ScriptedApi.productId));
     await journey.uploadPhoto(scriptedPhoto, mimeType: 'image/png');
@@ -145,13 +149,13 @@ void main() {
     );
     addTearDown(offline.dispose);
     await expectLater(
-      offline.startTryOn(consent: DataProcessingConsent.granted),
+      offline.startTryOn(consent: consent),
       throwsA(isA<OperationFailedException>()),
     );
   });
 
   test('a call the state machine refuses changes nothing', () async {
-    final journey = await sdk.startTryOn(consent: DataProcessingConsent.granted);
+    final journey = await sdk.startTryOn(consent: consent);
     addTearDown(journey.dispose);
     journey.showProduct(await sdk.product(ScriptedApi.productId));
     final before = journey.snapshot;

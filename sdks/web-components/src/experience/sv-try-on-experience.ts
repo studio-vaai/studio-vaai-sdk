@@ -397,9 +397,12 @@ export class SvTryOnExperience extends SvElement implements SvTryOnExperiencePro
   readonly #introChange = ({ detail }: HTMLElementEventMap["sv-session-intro-change"]): void => {
     switch (detail.field) {
       case "consented": {
+        const textHash = detail.value ? this.ui.consentHash : undefined;
         this.#dispatch(
           new FlowAction.Session({
-            action: new SessionAction.SetConsent({ accepted: detail.value }),
+            action: new SessionAction.SetConsent(
+              textHash === undefined ? {} : { consent: { textHash } },
+            ),
           }),
         );
         break;

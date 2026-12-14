@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+import { render } from "lit";
 import { afterEach, describe, beforeAll, expect, it } from "vitest";
 
 import { defineSvElements, createUiContext, ui } from "../src/index.js";
+import { renderMessage } from "../src/internal/messages.js";
 import { initializeTestUi } from "./ui-fixture.js";
 
 describe("shared SDK UI", () => {
@@ -103,22 +105,31 @@ describe("shared SDK UI", () => {
   it("renders MF2 text and allowed markup without creating arbitrary HTML or unsafe links", async () => {
     const context = createUiContext({
       messages: {
-        "sessionIntro.legalFooter":
-          "{#link href=|javascript:alert(1)|}Unsafe{/link} <img src=x> {#b}Bold{/b}",
+        rich: "{#link href=|javascript:alert(1)|}Unsafe{/link} <img src=x> {#b}Bold{/b}",
       },
     });
     await context.ready();
     const root = document.createElement("div");
-    const detach = context.attach(root);
-    const screen = document.createElement("sv-session-intro-screen");
-    root.append(screen);
-    document.body.append(root);
-    await screen.updateComplete;
-    const legal = screen.shadowRoot?.querySelector(".legal");
-    expect(legal?.textContent).toContain("Unsafe <img src=x> Bold");
-    expect(legal?.querySelector("a, img")).toBeNull();
-    expect(legal?.querySelector("strong")?.textContent).toBe("Bold");
-    detach();
+    render(renderMessage(context.format("rich")), root);
+    expect(root.textContent).toContain("Unsafe <img src=x> Bold");
+    expect(root.querySelector("a, img")).toBeNull();
+    expect(root.querySelector("strong")?.textContent).toBe("Bold");
+  });
+
+  it("names the consent text it shows and refuses to replace it", async () => {
+    const context = createUiContext({ locale: "de" });
+    expect(context.consentHash).toBeUndefined();
+    await context.ready();
+    const german = context.consentHash;
+    expect(german).toMatch(/^[\da-f]{64}$/u);
+    // A language without a consent text shows, and names, the English one.
+    context.configure({ locale: "fr", messages: {} });
+    const english = context.consentHash;
+    expect(english).not.toBe(german);
+    expect(() => {
+      context.configure({ messages: { "sessionIntro.consentLegal": "J'accepte." } });
+    }).toThrow(/./);
+    expect(context.consentHash).toBe(english);
   });
 
   it("keeps caller locale formatting independent from the shipped fallback text", async () => {

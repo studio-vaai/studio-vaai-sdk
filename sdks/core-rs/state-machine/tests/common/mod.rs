@@ -155,7 +155,7 @@ pub fn ready_with(config: SessionConfig) -> DomainEngine {
         .unwrap();
     complete(&mut d, op, SessionOutcome::Absent.into());
     let create = SessionCommand::Create {
-        data_processing_consent: DataProcessingConsent::Granted,
+        data_processing_consent: DataProcessingConsent::new("text"),
     };
     let op = command(&mut d, create.into()).receipt.operation.unwrap();
     complete(&mut d, op, SessionOutcome::Ready.into());
@@ -368,10 +368,16 @@ impl Fixture {
             })
             .unwrap();
         flow.dispatch(PresenceAction::Open.into()).unwrap();
-        flow.dispatch(SessionAction::SetConsent { accepted: true }.into())
-            .unwrap();
+        let consent = DataProcessingConsent::new("text");
+        flow.dispatch(
+            SessionAction::SetConsent {
+                consent: Some(consent.clone()),
+            }
+            .into(),
+        )
+        .unwrap();
         let create = SessionCommand::Create {
-            data_processing_consent: DataProcessingConsent::Granted,
+            data_processing_consent: consent,
         };
         let op = session.command(create.into()).unwrap().operation.unwrap();
         session

@@ -7,8 +7,10 @@ export interface SvUiOptions {
   appearance?: SvAppearance;
   /** Caller-supplied MF2 sources in the selected locale. Missing SDK messages
    * use shipped German/English text. Supplying even an empty catalog opts an
-   * unsupported language into formatting with the requested locale. Configure
-   * with `messages: undefined` to clear caller sources and restore defaults. */
+   * unsupported language into formatting with the requested locale. The consent
+   * text is the shopper's agreement with studio vaai GmbH: replacing one of its
+   * messages (`ConsentMessageId`) throws. Configure with `messages: undefined`
+   * to clear caller sources and restore defaults. */
   messages?: MessageOverrides | undefined;
 }
 

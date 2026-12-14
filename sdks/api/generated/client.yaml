@@ -2825,6 +2825,7 @@ components:
       type: object
       required:
         - dataProcessingConsent
+        - consentHash
       properties:
         dataProcessingConsent:
           type: boolean
@@ -2833,12 +2834,13 @@ components:
           description: The shopper has explicitly consented to processing their photo and body measurements. Must be `true`.
         consentHash:
           type: string
-          description: 'Which of our consent texts the shopper agreed to: the hash our docs show for its version and language. Send it when your own interface shows them; our SDKs, which show their own text, omit it.'
+          description: 'Which of our consent texts the shopper agreed to: the hash our docs show for its version and language.'
       description: The shopper's explicit consent to process their photo and body measurements. Obtain consent before creating a bearer session.
     CreateCookieSessionBody:
       type: object
       required:
         - dataProcessingConsent
+        - consentHash
         - cookieChallenge
       properties:
         dataProcessingConsent:
@@ -2848,7 +2850,7 @@ components:
           description: The shopper has explicitly consented to processing their photo and body measurements. Must be `true`.
         consentHash:
           type: string
-          description: 'Which of our consent texts the shopper agreed to: the hash our docs show for its version and language. Send it when your own interface shows them; our SDKs, which show their own text, omit it.'
+          description: 'Which of our consent texts the shopper agreed to: the hash our docs show for its version and language.'
         cookieChallenge:
           type: string
           description: Challenge returned by prepareCookieSession. Send unchanged within 60 seconds, using the same shop client key and registered Origin, with credentials included so the browser can return the preparation cookie. The challenge is not a session credential.

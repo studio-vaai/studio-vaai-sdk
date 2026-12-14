@@ -28,6 +28,9 @@ const _baseUrl = String.fromEnvironment(
 );
 const _productId = String.fromEnvironment('STUDIO_VAAI_PRODUCT_ID');
 const _photo = String.fromEnvironment('STUDIO_VAAI_PHOTO');
+
+/// The English consent text, from https://docs.studio-vaai.com/api/consent.
+const _consentHash = 'c4f4376f305d6deb4e118a554f1e309724183e9af77e957c483d7c9bc2e6534d';
 const _heightCm = String.fromEnvironment('STUDIO_VAAI_HEIGHT_CM', defaultValue: '175');
 
 /// The headless sample on its own, for its tests.
@@ -77,8 +80,8 @@ class _SessionScreenState extends State<SessionScreen> {
       final product = await sdk.product(_scripted ? ScriptedApi.productId : _productId);
       _say('Product ${product.productId}: ${product.variants.length} variants');
 
-      // Only after the shopper agreed to the processing of their photo.
-      journey = await sdk.startTryOn(consent: DataProcessingConsent.granted);
+      // Only after the shopper agreed to the consent text, which its hash names.
+      journey = await sdk.startTryOn(consent: DataProcessingConsent(textHash: _consentHash));
       _say('Session ${journey.snapshot.session.name}');
       journey.showProduct(product);
 

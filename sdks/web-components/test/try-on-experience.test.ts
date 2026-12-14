@@ -77,6 +77,9 @@ import {
 } from "../src/experience/index.js";
 import { initializeTestUi } from "./ui-fixture.js";
 
+/** The published consent text the widget shows in English. */
+const englishConsent = "c4f4376f305d6deb4e118a554f1e309724183e9af77e957c483d7c9bc2e6534d";
+
 function stubDialogMethods() {
   // JSDOM has no native modal methods.
   Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
@@ -1247,7 +1250,10 @@ describe("web try-on experience", () => {
         if (route === "POST /session/bearer") {
           expect(transport).toBe("bearer");
           expect(request.credentials).toBe("omit");
-          await expect(request.json()).resolves.toEqual({ dataProcessingConsent: true });
+          await expect(request.json()).resolves.toEqual({
+            dataProcessingConsent: true,
+            consentHash: englishConsent,
+          });
           bearer = true;
           return json({ token: "test-token", expiresAt }, 201);
         }
@@ -1289,6 +1295,7 @@ describe("web try-on experience", () => {
             await expect(request.json()).resolves.toEqual({
               cookieChallenge: "prepared",
               dataProcessingConsent: true,
+              consentHash: englishConsent,
             });
             if (transport === "bearer") {
               return json({ kind: "session-cookie-unavailable", title: "Cookie blocked" }, 400);
@@ -4795,8 +4802,7 @@ describe("permanent failures and recovery", () => {
         fetch,
         await bodySelectionStore(api.baseUrl, api.clientApiKey),
       );
-      // oxlint-disable-next-line typescript/no-unsafe-enum-assignment -- Granted is the sole generated consent value.
-      const create = new SessionJob.Create({ dataProcessingConsent: 0 });
+      const create = new SessionJob.Create({ dataProcessingConsent: { textHash: englishConsent } });
       const signal = new AbortController().signal;
       const created = await session.run(create, signal);
       expect(created.tag).toBe("Session");

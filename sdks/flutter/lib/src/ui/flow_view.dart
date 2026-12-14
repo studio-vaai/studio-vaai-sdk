@@ -408,7 +408,11 @@ class _TryOnFlowViewState extends State<TryOnFlowView>
           ? m.text('sessionIntro.consentRequired')
           : null,
       recovering: _recovery(view, [if (!restoringFailed) ?_addPhoto()]),
-      onConsent: (value) => _dispatch(SessionFlowAction(SetConsentSessionAction(value))),
+      onConsent: (value) => _dispatch(
+        SessionFlowAction(
+          SetConsentSessionAction(value ? DataProcessingConsent(textHash: m.consentHash) : null),
+        ),
+      ),
       onPhotoFacts: (open) => setState(() => _photoFactsOpen = open),
       onWithdrawal: (open) => setState(() => _withdrawalOpen = open),
       onUpload: () => _beginPhoto(PhotoSource.library_),

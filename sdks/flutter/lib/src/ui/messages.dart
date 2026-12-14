@@ -5,13 +5,14 @@ import '../generated/studio_vaai_core.dart' as core;
 
 /// The experience's text: the core's MessageFormat 2 catalog (the same keys
 /// and translations as the web SDK) for [locale], with the host's MF2
-/// overrides compiled against it. Every message is formatted in Rust.
+/// overrides compiled against it. Every message is formatted in Rust. The
+/// consent text can't be overridden: the shopper agrees to exactly its wording.
 final class TryOnMessages {
   TryOnMessages(String locale, {Map<String, String>? overrides})
     : _catalog = core.MessageCatalog(locale: locale, hasHostMessages: overrides != null) {
     try {
       for (final MapEntry(:key, :value) in (overrides ?? const {}).entries) {
-        _compiled[key] = _catalog.compile(source: value);
+        _compiled[key] = _catalog.compileOverride(key: key, source: value);
       }
     } catch (_) {
       dispose();
@@ -32,6 +33,9 @@ final class TryOnMessages {
 
   /// The catalog's locale whose text is shown, such as `de` for `de-AT`.
   String get catalogLocale => _catalog.catalogLocale();
+
+  /// Names the consent text shown, for the shopper's `DataProcessingConsent`.
+  String get consentHash => _catalog.consentHash();
 
   /// The message's parts, or `null` for an unknown key.
   core.FormattedMessage? format(String key, [Map<String, Object> values = const {}]) {

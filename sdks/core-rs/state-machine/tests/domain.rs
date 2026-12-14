@@ -1109,7 +1109,7 @@ fn a_created_session_cannot_report_a_body() {
     let create = command(
         &mut d,
         SessionCommand::Create {
-            data_processing_consent: DataProcessingConsent::Granted,
+            data_processing_consent: DataProcessingConsent::new("text"),
         }
         .into(),
     )
