@@ -11,12 +11,15 @@ model SessionCookieAuth
 @service(#{ title: "studio vaai Public API" })
 @OpenAPI.info(#{
   version: "2026-11-05",
-  summary: "Integrate virtual try-on into your storefront.",
 })
 @server("https://client-api.studio-vaai.com", "Live")
 @doc("Create shopper sessions, upload photos, retrieve size recommendations, and generate virtual try-ons. Business API requests use your shop's `X-Client-Api-Key`; OFREP evaluations use `X-API-Key`. Shopper-specific operations also require a Bearer session token or session cookie.")
 @useAuth(BearerAuth | SessionCookieAuth)
 namespace StudioVaai {
+  // Opens the description of everything announced but not final; `x-coming-soon` marks the same
+  // things for tools.
+  const comingSoon = "**Coming soon:** this will still change, so don't build on it yet.";
+
   /** Error body for failed requests (`application/problem+json`). */
   @error
   model ProblemDetails {

@@ -1,5 +1,4 @@
 import "./core.tsp";
-import "./diagnostics.tsp";
 
 using TypeSpec.Http;
 using TypeSpec.OpenAPI;
@@ -30,16 +29,12 @@ namespace StudioVaai {
     foreignId?: string;
   }
 
-  @doc("What the API knows about a product: its variants. Names, prices, photos, labels and ordering stay with your storefront.")
+  @doc("What the API knows about a product: its variants. Names, prices, photos and ordering stay with your storefront.")
   model ProductDetails {
     productId: string;
 
     @doc("Every variant that can be tried on.")
     variants: ProductVariant[];
-
-    @doc("Diagnostic metadata for internal tooling.")
-    @extension("x-internal", true)
-    provenance?: ListingProvenance;
   }
 
   @doc("Your shop has no such product.")
@@ -55,7 +50,7 @@ namespace StudioVaai {
     @operationId("listProducts")
     @summary("List products")
     @useAuth(NoAuth)
-    @doc("List the products of your shop that can be tried on. Requires the shop client API key; no shopper session is needed.")
+    @doc("List your shop's products that can be tried on. Needs no session.")
     listProducts(...ApiVersionHeader, ...ClientApiKeyHeader):
       | ProductCatalog
       | ProblemDetailsResponse
@@ -64,18 +59,15 @@ namespace StudioVaai {
     @get
     @route("/products/by-foreign-id/{foreignId}")
     @operationId("getProductByForeignId")
-    @summary("Find a product by your own id")
+    @summary("Get a product by your id")
     @useAuth(NoAuth)
-    @doc("Retrieve a product by the id your storefront uses for it. A `product-not-found` error means the product cannot be tried on, so hide the try-on entry point. Requires the shop client API key; no shopper session is needed.")
+    @doc("Get a product by the id your storefront uses for it. `product-not-found` means it can't be tried on: hide the try-on entry point. Needs no session.")
     getProductByForeignId(
       ...ApiVersionHeader,
       ...ClientApiKeyHeader,
-      @path foreignId: string,
-
-      @doc("Optional diagnostic fields for internal tooling.")
-      @extension("x-internal", true)
-      @query
-      include?: string,
+      @doc("Your shop's id for the product.")
+      @path
+      foreignId: string,
     ):
       | ProductDetails
       | ProblemDetailsResponse
@@ -85,18 +77,13 @@ namespace StudioVaai {
     @get
     @route("/products/{productId}")
     @operationId("getProductDetails")
-    @summary("Get product details")
+    @summary("Get a product")
     @useAuth(NoAuth)
-    @doc("Retrieve a product's variants and fit details. Requires the shop client API key; no shopper session is needed. Products outside your shop return a `product-not-found` error.")
+    @doc("Get a product's variants. Products of other shops are `product-not-found`. Needs no session.")
     getProductDetails(
       ...ApiVersionHeader,
       ...ClientApiKeyHeader,
       @path productId: string,
-
-      @doc("Optional diagnostic fields for internal tooling.")
-      @extension("x-internal", true)
-      @query
-      include?: string,
     ):
       | ProductDetails
       | ProblemDetailsResponse

@@ -9,7 +9,10 @@ namespace StudioVaai {
   @error
   @doc("A session request has missing, malformed, or conflicting input.")
   model SessionBadRequestProblem extends ProblemDetails {
-    kind: ShopOnlyBadRequestProblemKind | "consent-required";
+    kind:
+      | ShopOnlyBadRequestProblemKind
+      | "consent-required"
+      | "invalid-consent-hash";
   }
 
   @error
@@ -56,6 +59,9 @@ namespace StudioVaai {
     @doc("The shopper has explicitly consented to processing their photo and body measurements. Must be `true`.")
     dataProcessingConsent: true;
 
+    @doc("Which of our consent texts the shopper agreed to: the hash our docs show for its version and language. Send it when your own interface shows them; our SDKs, which show their own text, omit it.")
+    consentHash?: string;
+
     @doc("Challenge returned by prepareCookieSession. Send unchanged within 60 seconds, using the same shop client key and registered Origin, with credentials included so the browser can return the preparation cookie. The challenge is not a session credential.")
     cookieChallenge: string;
   }
@@ -64,6 +70,9 @@ namespace StudioVaai {
   model CreateBearerSessionBody {
     @doc("The shopper has explicitly consented to processing their photo and body measurements. Must be `true`.")
     dataProcessingConsent: true;
+
+    @doc("Which of our consent texts the shopper agreed to: the hash our docs show for its version and language. Send it when your own interface shows them; our SDKs, which show their own text, omit it.")
+    consentHash?: string;
   }
 
   @doc("Created cookie session metadata. The credential is delivered only through Set-Cookie and is inaccessible to JavaScript.")
@@ -117,7 +126,7 @@ namespace StudioVaai {
     @post
     @route("/session/cookie/prepare")
     @operationId("prepareCookieSession")
-    @summary("Prepare cookie-based session creation")
+    @summary("Prepare a cookie session")
     @useAuth(NoAuth)
     @doc("Call once with credentials included, the shop client key, a registered Origin, and no Authorization header. No request body is required. Sets a temporary, non-authenticating shop-scoped cookie with Secure, HttpOnly, SameSite=None, Partitioned, and a 60-second lifetime, and returns a challenge. No shopper, session, or consent record is created. Next call createCookieSession with the challenge and credentials included; cookie verification happens during creation. Preparation alone does not establish cookie support or verify browser enforcement of partition isolation. Bearer session creation does not require preparation.")
     prepareCookieSession(...ApiVersionHeader, ...ClientApiKeyHeader):
@@ -134,7 +143,7 @@ namespace StudioVaai {
     @post
     @route("/session/cookie")
     @operationId("createCookieSession")
-    @summary("Create a cookie shopper session")
+    @summary("Create a cookie session")
     @useAuth(NoAuth)
     @doc("Create a cookie session after obtaining the shopper's consent. First call prepareCookieSession, then send its challenge as cookieChallenge with credentials included, the same shop client key and registered Origin, and no Authorization header. The server validates the challenge and checks its preparation cookie before creating a shopper, session, or consent record. Missing, invalid, expired, or incorrectly scoped challenges, or a present but mismatched preparation cookie, return session-preparation-invalid. A valid challenge with no preparation cookie returns session-cookie-unavailable. Both errors leave the shopper, session, and consent record uncreated; this operation never creates a bearer session. Success sets a shop-scoped Secure, HttpOnly, SameSite=None, Partitioned session cookie without exposing the token in JSON. Use credentials: include on subsequent requests. Verify the actual session with getSession; a failed verification must not trigger automatic bearer fallback.")
     createCookieSession(
@@ -157,7 +166,7 @@ namespace StudioVaai {
     @post
     @route("/session/bearer")
     @operationId("createBearerSession")
-    @summary("Create a bearer shopper session")
+    @summary("Create a bearer session")
     @useAuth(NoAuth)
     @doc("Create a bearer session after obtaining the shopper's consent. Send X-Client-Api-Key, omit Authorization, and use credentials: omit. No cookie preparation or challenge is required. Returns the session token in JSON and does not set a session cookie. Send the token as Authorization: Bearer <session_token> on subsequent requests, with credentials omitted.")
     createBearerSession(
@@ -177,8 +186,8 @@ namespace StudioVaai {
     @get
     @route("/session")
     @operationId("getSession")
-    @summary("Get the current session")
-    @doc("Retrieve the expiry time of the current Bearer or cookie session. Requires the shop client API key.")
+    @summary("Get a session")
+    @doc("Check whether the current session is still active, and until when.")
     getSession(...ApiVersionHeader, ...ClientApiKeyHeader):
       | {
           ...NoStoreResponseHeaders;
@@ -193,7 +202,7 @@ namespace StudioVaai {
     @post
     @route("/session/cookie/refresh")
     @operationId("refreshCookieSession")
-    @summary("Refresh the current cookie session")
+    @summary("Refresh a cookie session")
     @useAuth(SessionCookieAuth)
     @doc("Replace the current cookie session credential and extend the session. Send the shop client key and session cookie with credentials included, a registered Origin, and no Authorization header. Cookie preparation is not required. Returns expiry metadata and sets a replacement HttpOnly session cookie without exposing the credential in JSON. The previous credential becomes invalid. Bearer credentials are not accepted on this endpoint.")
     refreshCookieSession(...ApiVersionHeader, ...ClientApiKeyHeader):
@@ -211,7 +220,7 @@ namespace StudioVaai {
     @post
     @route("/session/bearer/refresh")
     @operationId("refreshBearerSession")
-    @summary("Refresh the current bearer session")
+    @summary("Refresh a bearer session")
     @useAuth(BearerAuth)
     @doc("Replace the current bearer session token and extend the session. Send the shop client key and Authorization: Bearer <session_token> with credentials omitted. Returns the replacement token in JSON and does not set a session cookie. The previous credential becomes invalid. Cookie credentials are not accepted on this endpoint.")
     refreshBearerSession(...ApiVersionHeader, ...ClientApiKeyHeader):
@@ -228,8 +237,8 @@ namespace StudioVaai {
     @delete
     @route("/session")
     @operationId("deleteSession")
-    @summary("Delete the current session")
-    @doc("End the current Bearer or cookie session. Invalidates the credential and clears the cookie in cookie mode.")
+    @summary("End a session")
+    @doc("End the current Bearer or cookie session now. Its photos and bodies are deleted within minutes, its try-ons 60 days after they were made. Invalidates the credential and clears the cookie in cookie mode.")
     deleteSession(...ApiVersionHeader, ...ClientApiKeyHeader):
       | {
           ...NoStoreResponseHeaders;

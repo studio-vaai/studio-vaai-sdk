@@ -126,6 +126,7 @@ fn cookie_session_creation_accepts_cookies_before_authentication() {
     let (api, transport) = client(201, r#"{"expiresAt":"2099-01-01T00:00:00Z"}"#);
     pollster::block_on(api.create_cookie_session(CreateCookieSessionBody {
         data_processing_consent: true,
+        consent_hash: None,
         cookie_challenge: "prepare-1".into(),
     }))
     .unwrap();

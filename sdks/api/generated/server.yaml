@@ -1,0 +1,2829 @@
+openapi: 3.0.0
+info:
+  title: studio vaai Server API
+  version: '2026-12-11'
+  description: |-
+    Create sessions for your shoppers, upload their photos, evaluate sizes and generate
+    virtual try-ons from your servers. Authenticate every request except the health check
+    with your shop's secret key as `Authorization: Bearer sv_secret_live_…`. Never send the
+    secret key to a browser or an app: hand the signed upload and image URLs to the
+    shopper's device instead, so photos never pass through your servers.
+tags:
+  - name: meta
+  - name: catalog
+  - name: sessions
+  - name: bodies
+  - name: try-ons
+paths:
+  /bodies/{bodyId}/height:
+    patch:
+      operationId: setBodyHeight
+      summary: Set a body's height
+      description: Set or change the shopper's height on a body. Returns the revision it produced.
+      parameters:
+        - $ref: '#/components/parameters/ApiVersionHeader'
+        - name: bodyId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BodyRevision'
+        '400':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidBodyIdProblem'
+                  - $ref: '#/components/schemas/InvalidProductIdProblem'
+                  - $ref: '#/components/schemas/InvalidRequestProblem'
+        '401':
+          description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
+          headers:
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - Bearer
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SecretKeyProblem'
+        '404':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/BodyNotFoundProblem'
+                  - $ref: '#/components/schemas/ProductNotFoundProblem'
+        '410':
+          description: The session this request names, directly or through its body or try-on, has ended.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SessionExpiredProblem'
+        '422':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HeightCalibrationFailedProblem'
+        '429':
+          description: Too many requests for this secret key.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
+        '500':
+          description: An internal failure prevented the request from being completed.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
+      tags:
+        - bodies
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HeightCalibration'
+  /health:
+    get:
+      operationId: getHealth
+      summary: Check API availability
+      description: Returns 200 when the API accepts requests and 503 when it doesn't. Needs no secret key.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
+      tags:
+        - meta
+      security:
+        - {}
+  /products:
+    get:
+      operationId: listProducts
+      summary: List products
+      description: List your shop's products that can be tried on. Needs no session.
+      parameters:
+        - $ref: '#/components/parameters/ApiVersionHeader'
+      responses:
+        '200':
+          description: The request has succeeded.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductCatalog'
+        '400':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InvalidRequestProblem'
+        '401':
+          description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
+          headers:
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - Bearer
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SecretKeyProblem'
+        '429':
+          description: Too many requests for this secret key.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
+        '500':
+          description: An internal failure prevented the request from being completed.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
+      tags:
+        - catalog
+  /products/by-foreign-id/{foreignId}:
+    get:
+      operationId: getProductByForeignId
+      summary: Get a product by your id
+      description: "Get a product by the id your storefront uses for it. `product-not-found` means it can't be tried on: hide the try-on entry point. Needs no session."
+      parameters:
+        - $ref: '#/components/parameters/ApiVersionHeader'
+        - name: foreignId
+          in: path
+          required: true
+          description: Your shop's id for the product.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetails'
+        '400':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InvalidRequestProblem'
+        '401':
+          description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
+          headers:
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - Bearer
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SecretKeyProblem'
+        '404':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProductNotFoundProblem'
+        '429':
+          description: Too many requests for this secret key.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
+        '500':
+          description: An internal failure prevented the request from being completed.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
+      tags:
+        - catalog
+  /products/{productId}:
+    get:
+      operationId: getProductDetails
+      summary: Get a product
+      description: Get a product's variants. Products of other shops are `product-not-found`. Needs no session.
+      parameters:
+        - $ref: '#/components/parameters/ApiVersionHeader'
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetails'
+        '400':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidProductIdProblem'
+                  - $ref: '#/components/schemas/InvalidRequestProblem'
+        '401':
+          description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
+          headers:
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - Bearer
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SecretKeyProblem'
+        '404':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProductNotFoundProblem'
+        '429':
+          description: Too many requests for this secret key.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
+        '500':
+          description: An internal failure prevented the request from being completed.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
+      tags:
+        - catalog
+  /products/{productId}/size-evaluation:
+    get:
+      operationId: getSizeEvaluation
+      summary: Evaluate a product's sizes
+      description: 'Tells for each size your shop sells whether it can be tried on, by the rule `createTryOn` refuses sizes with before it renders. Coming soon: `include=recommendation` adds the size that fits best.'
+      parameters:
+        - $ref: '#/components/parameters/ApiVersionHeader'
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: bodyId
+          in: query
+          required: true
+          description: The body to judge.
+          schema:
+            type: string
+          explode: false
+        - name: bodyRevisionId
+          in: query
+          required: true
+          description: The body revision to judge, from `createBody` or `setBodyHeight`.
+          schema:
+            type: string
+          explode: false
+        - name: include
+          in: query
+          required: false
+          description: "**Coming soon:** this will still change, so don't build on it yet. Extra fields to return: `recommendation` adds the size that fits best."
+          schema:
+            type: string
+            enum:
+              - recommendation
+          x-coming-soon: true
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SizeEvaluation'
+        '400':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidBodyIdProblem'
+                  - $ref: '#/components/schemas/InvalidBodyRevisionIdProblem'
+                  - $ref: '#/components/schemas/InvalidProductIdProblem'
+                  - $ref: '#/components/schemas/InvalidRequestProblem'
+        '401':
+          description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
+          headers:
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - Bearer
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SecretKeyProblem'
+        '404':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/BodyNotFoundProblem'
+                  - $ref: '#/components/schemas/ProductNotFoundProblem'
+        '410':
+          description: The session this request names, directly or through its body or try-on, has ended.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SessionExpiredProblem'
+        '429':
+          description: Too many requests for this secret key.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
+        '500':
+          description: An internal failure prevented the request from being completed.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
+      tags:
+        - try-ons
+  /sessions:
+    post:
+      operationId: createSession
+      summary: Create a session
+      description: Create a session after the shopper consented to processing their photo and body measurements.
+      parameters:
+        - $ref: '#/components/parameters/ApiVersionHeader'
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ConsentRequiredProblem'
+                  - $ref: '#/components/schemas/InvalidConsentHashProblem'
+                  - $ref: '#/components/schemas/InvalidRequestProblem'
+        '401':
+          description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
+          headers:
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - Bearer
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SecretKeyProblem'
+        '429':
+          description: Too many requests for this secret key.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
+        '500':
+          description: An internal failure prevented the request from being completed.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
+      tags:
+        - sessions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSessionBody'
+  /sessions/{sessionId}:
+    get:
+      operationId: getSession
+      summary: Get a session
+      description: Check whether a session is still active, and until when. Reading doesn't extend it.
+      parameters:
+        - $ref: '#/components/parameters/ApiVersionHeader'
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidSessionIdProblem'
+                  - $ref: '#/components/schemas/InvalidRequestProblem'
+        '401':
+          description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
+          headers:
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - Bearer
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SecretKeyProblem'
+        '404':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SessionNotFoundProblem'
+        '410':
+          description: The session this request names, directly or through its body or try-on, has ended.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SessionExpiredProblem'
+        '429':
+          description: Too many requests for this secret key.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
+        '500':
+          description: An internal failure prevented the request from being completed.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
+      tags:
+        - sessions
+    delete:
+      operationId: deleteSession
+      summary: End a session
+      description: End a session now. Its photos and bodies are deleted within minutes, its try-ons 60 days after they were made. Ending a session that already ended succeeds too.
+      parameters:
+        - $ref: '#/components/parameters/ApiVersionHeader'
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: 'There is no content to send for this request, but the headers may be useful. '
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+        '400':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidSessionIdProblem'
+                  - $ref: '#/components/schemas/InvalidRequestProblem'
+        '401':
+          description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
+          headers:
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - Bearer
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SecretKeyProblem'
+        '404':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SessionNotFoundProblem'
+        '429':
+          description: Too many requests for this secret key.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
+        '500':
+          description: An internal failure prevented the request from being completed.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
+      tags:
+        - sessions
+  /sessions/{sessionId}/bodies:
+    post:
+      operationId: createBody
+      summary: Create a body
+      description: Create a body from an uploaded photo, and set the shopper's height if `calibration` is sent. Waits until the photo is processed.
+      parameters:
+        - $ref: '#/components/parameters/ApiVersionHeader'
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Body'
+        '400':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidSessionIdProblem'
+                  - $ref: '#/components/schemas/InvalidStagingKeyProblem'
+                  - $ref: '#/components/schemas/InvalidImageMetadataProblem'
+                  - $ref: '#/components/schemas/InvalidProductIdProblem'
+                  - $ref: '#/components/schemas/InvalidRequestProblem'
+        '401':
+          description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
+          headers:
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - Bearer
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SecretKeyProblem'
+        '404':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/SessionNotFoundProblem'
+                  - $ref: '#/components/schemas/UploadNotFoundProblem'
+                  - $ref: '#/components/schemas/ProductNotFoundProblem'
+        '410':
+          description: The session this request names, directly or through its body or try-on, has ended.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SessionExpiredProblem'
+        '422':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/UnsupportedFileTypeProblem'
+                  - $ref: '#/components/schemas/UnusableFileProblem'
+                  - $ref: '#/components/schemas/BodyValidationFailedProblem'
+                  - $ref: '#/components/schemas/BodyUnusableProblem'
+                  - $ref: '#/components/schemas/HeightCalibrationFailedProblem'
+        '429':
+          description: Too many requests for this secret key.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
+        '500':
+          description: An internal failure prevented the request from being completed.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
+      tags:
+        - bodies
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBodyBody'
+    get:
+      operationId: listBodies
+      summary: List bodies
+      description: List the session's bodies with fresh image URLs. Listing doesn't extend the session.
+      parameters:
+        - $ref: '#/components/parameters/ApiVersionHeader'
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BodyList'
+        '400':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidSessionIdProblem'
+                  - $ref: '#/components/schemas/InvalidRequestProblem'
+        '401':
+          description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
+          headers:
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - Bearer
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SecretKeyProblem'
+        '404':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SessionNotFoundProblem'
+        '410':
+          description: The session this request names, directly or through its body or try-on, has ended.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SessionExpiredProblem'
+        '429':
+          description: Too many requests for this secret key.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
+        '500':
+          description: An internal failure prevented the request from being completed.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
+      tags:
+        - bodies
+  /sessions/{sessionId}/bodies/upload-urls:
+    post:
+      operationId: prepareBodyUpload
+      summary: Prepare a photo upload
+      description: Get a signed URL to upload a photo to. Upload the photo's bytes with the returned `method` and `requiredHeaders`, then pass `stagingKey` to `createBody`. The shopper's device can upload it directly.
+      parameters:
+        - $ref: '#/components/parameters/ApiVersionHeader'
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BodyUpload'
+        '400':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidSessionIdProblem'
+                  - $ref: '#/components/schemas/InvalidContentTypeProblem'
+                  - $ref: '#/components/schemas/InvalidRequestProblem'
+        '401':
+          description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
+          headers:
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - Bearer
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SecretKeyProblem'
+        '404':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SessionNotFoundProblem'
+        '410':
+          description: The session this request names, directly or through its body or try-on, has ended.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SessionExpiredProblem'
+        '429':
+          description: Too many requests for this secret key.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
+        '500':
+          description: An internal failure prevented the request from being completed.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
+      tags:
+        - bodies
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PrepareBodyUploadBody'
+  /try-ons:
+    post:
+      operationId: createTryOn
+      summary: Create a try-on
+      description: "Render a body revision in a variant. Waits until the image is ready: 201 with the image, or 422 when the size is refused. Send an `Idempotency-Key` so a retry after a lost response can't create, and bill, a second try-on. Coming soon: `include=fitAnalysis` adds how the size fits."
+      parameters:
+        - $ref: '#/components/parameters/ApiVersionHeader'
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: 'Makes the request safe to retry: 1 to 255 printable ASCII characters, unique per try-on, such as a UUID. A repeat with the same key and request answers with the try-on the key already names, 201 or 422 as the first time, without rendering or billing again; while it still renders, the repeat waits and may answer 503, to be retried. The key of a failed try-on can be used again. Keys belong to the session and live as long as its try-ons.'
+          schema:
+            type: string
+        - name: include
+          in: query
+          required: false
+          description: "**Coming soon:** this will still change, so don't build on it yet. Extra fields to return: `fitAnalysis` adds how the size fits."
+          schema:
+            type: string
+            enum:
+              - fitAnalysis
+          x-coming-soon: true
+          explode: false
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TryOn'
+        '400':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidBodyIdProblem'
+                  - $ref: '#/components/schemas/InvalidBodyRevisionIdProblem'
+                  - $ref: '#/components/schemas/InvalidProductIdProblem'
+                  - $ref: '#/components/schemas/InvalidVariantIdProblem'
+                  - $ref: '#/components/schemas/InvalidIdempotencyKeyProblem'
+                  - $ref: '#/components/schemas/InvalidRequestProblem'
+        '401':
+          description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
+          headers:
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - Bearer
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SecretKeyProblem'
+        '404':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/BodyNotFoundProblem'
+                  - $ref: '#/components/schemas/ProductNotFoundProblem'
+                  - $ref: '#/components/schemas/VariantNotFoundProblem'
+        '409':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/IdempotencyKeyMismatchProblem'
+        '410':
+          description: The session this request names, directly or through its body or try-on, has ended.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SessionExpiredProblem'
+        '422':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TryOnSizeRejectedProblem'
+        '429':
+          description: Too many requests for this secret key.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
+        '500':
+          description: An internal failure prevented the request from being completed.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
+      tags:
+        - try-ons
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTryOnBody'
+  /try-ons/{tryOnId}:
+    get:
+      operationId: getTryOn
+      summary: Get a try-on
+      description: 'Read a try-on again, with a fresh image URL: 200 with the image, or the same 422 its creation answered. Coming soon: `include=fitAnalysis` adds how the size fits.'
+      parameters:
+        - $ref: '#/components/parameters/ApiVersionHeader'
+        - name: tryOnId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: include
+          in: query
+          required: false
+          description: "**Coming soon:** this will still change, so don't build on it yet. Extra fields to return: `fitAnalysis` adds how the size fits."
+          schema:
+            type: string
+            enum:
+              - fitAnalysis
+          x-coming-soon: true
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TryOn'
+        '400':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidTryOnIdProblem'
+                  - $ref: '#/components/schemas/InvalidRequestProblem'
+        '401':
+          description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
+          headers:
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - Bearer
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SecretKeyProblem'
+        '404':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TryOnNotFoundProblem'
+        '410':
+          description: The session this request names, directly or through its body or try-on, has ended.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SessionExpiredProblem'
+        '422':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TryOnSizeRejectedProblem'
+        '429':
+          description: Too many requests for this secret key.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
+        '500':
+          description: An internal failure prevented the request from being completed.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
+      tags:
+        - try-ons
+security:
+  - BearerAuth: []
+components:
+  parameters:
+    ApiVersionHeader:
+      name: X-Api-Version
+      in: header
+      required: false
+      description: The API version your integration was built against.
+      schema:
+        type: string
+  schemas:
+    Body:
+      type: object
+      required:
+        - bodyId
+        - createdAt
+        - estimatedHeightCm
+        - sourceImageUrl
+        - sourceImageUrlExpiresAt
+      properties:
+        bodyId:
+          type: string
+          description: Identifies the body in later requests.
+        createdAt:
+          type: string
+          format: date-time
+          description: When the body was created (UTC).
+        estimatedHeightCm:
+          type: number
+          format: float
+          description: Height estimated from the photo, in centimetres.
+        userProvidedHeightCm:
+          type: number
+          format: float
+          description: The height last set, in centimetres. Absent until a height is set.
+        bodyRevisionId:
+          type: string
+          description: The body's current revision. Absent until a height is set; size evaluations and try-ons need one.
+        sourceImageUrl:
+          type: string
+          description: Signed URL of the shopper's cut-out from the photo (JPEG XL with transparency around the person), fine to send to the device. Empty once it was deleted with the session's data. List the bodies again for a fresh URL after `sourceImageUrlExpiresAt`.
+        sourceImageUrlExpiresAt:
+          type: string
+          format: date-time
+          description: When `sourceImageUrl` expires (UTC).
+      description: A shopper's body, made from one photo.
+    BodyList:
+      type: object
+      required:
+        - bodies
+      properties:
+        bodies:
+          type: array
+          items:
+            $ref: '#/components/schemas/Body'
+          description: Every body of the session, newest first. Each response signs the image URLs again.
+      description: The session's bodies.
+    BodyNotFoundProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - body-not-found
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: Your shop has no such body, or the body has no such revision. Also once the data of the body's session was deleted.
+    BodyRevision:
+      type: object
+      required:
+        - bodyRevisionId
+      properties:
+        bodyRevisionId:
+          type: string
+          description: Pass it to `getSizeEvaluation` and `createTryOn` to use exactly this height.
+      description: The body revision a height produced.
+    BodyUnusableProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - body-unusable
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: The photo could not be turned into a body, for no reason the shopper can fix. Ask for another photo.
+    BodyUpload:
+      type: object
+      required:
+        - uploadUrl
+        - method
+        - requiredHeaders
+        - stagingKey
+        - expiresAt
+      properties:
+        uploadUrl:
+          type: string
+          description: Signed URL the device sends the photo's bytes to, with `method` and `requiredHeaders`.
+        method:
+          type: string
+          enum:
+            - PUT
+          description: HTTP method of the upload.
+        requiredHeaders:
+          type: array
+          items:
+            $ref: '#/components/schemas/UploadHeader'
+          description: Headers the upload must send, exactly as given.
+        stagingKey:
+          type: string
+          description: Names this upload. Pass it unchanged to `createBody` once the device has uploaded the photo.
+        expiresAt:
+          type: string
+          format: date-time
+          description: When `uploadUrl` expires (UTC).
+      description: Where the shopper's device uploads the photo. Hand these to the device, so the photo never passes through your servers.
+    BodyValidationFailedProblem:
+      type: object
+      required:
+        - kind
+        - reason
+      properties:
+        kind:
+          type: string
+          enum:
+            - body-validation-failed
+        reason:
+          $ref: '#/components/schemas/BodyValidationReason'
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: The photo was rejected and no body was created. Ask the shopper for another photo, explaining `reason`.
+    BodyValidationReason:
+      type: string
+      enum:
+        - no_human_detected
+        - human_occluded
+        - human_not_standing
+        - human_too_small
+        - inappropriate_clothing
+        - multiple_people
+        - feet_not_visible
+      description: Reasons a photo can't make a body.
+    ConsentRequiredProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - consent-required
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: '`dataProcessingConsent` is not `true`. Create a session only once the shopper consented.'
+    CreateBodyBody:
+      type: object
+      required:
+        - stagingKey
+        - mimeType
+      properties:
+        stagingKey:
+          type: string
+          description: '`stagingKey` from `prepareBodyUpload`.'
+        mimeType:
+          type: string
+          description: MIME type of the uploaded photo, as sent to `prepareBodyUpload`.
+        imageMetadata:
+          $ref: '#/components/schemas/ImageMetadata'
+        calibration:
+          allOf:
+            - $ref: '#/components/schemas/HeightCalibration'
+          description: "The shopper's height, if already known. If it can't be set, the request fails with `height-calibration-failed`, which names the created body: set the height on it with `setBodyHeight`, without a new photo."
+      description: Creates a body from an uploaded photo. The photo must be a still JPEG, PNG, WebP, HEIC/HEIF or JPEG XL image of at most 16,384 pixels per edge and 64,000,000 pixels in total.
+    CreateSessionBody:
+      type: object
+      required:
+        - dataProcessingConsent
+        - consentHash
+      properties:
+        dataProcessingConsent:
+          type: boolean
+          enum:
+            - true
+          description: 'The shopper explicitly consented to processing their photo and body measurements. Must be `true`: create no session without it.'
+        consentHash:
+          type: string
+          description: 'Which of our consent texts the shopper agreed to: the hash our docs show for its version and language.'
+      description: The shopper's consent to process their photo and body measurements.
+    CreateTryOnBody:
+      type: object
+      required:
+        - bodyId
+        - bodyRevisionId
+        - productId
+        - variantId
+      properties:
+        bodyId:
+          type: string
+        bodyRevisionId:
+          type: string
+          description: The body revision to render, from `createBody` or `setBodyHeight`.
+        productId:
+          type: string
+        variantId:
+          type: string
+          description: "`id` of one of the product's variants."
+      description: The body revision and variant to render.
+    FitAnalysis:
+      type: object
+      required:
+        - fit
+        - fitMatch
+        - fitChecks
+        - fitAnchors
+        - subjectBands
+      properties:
+        fit:
+          allOf:
+            - $ref: '#/components/schemas/FitOutlook'
+          description: How the size fits overall.
+        fitMatch:
+          type: integer
+          format: int32
+          description: '0 to 100: how close the size comes to the way the garment is meant to fit.'
+        fitChecks:
+          type: array
+          items:
+            $ref: '#/components/schemas/FitCheck'
+          description: How each measurement fits.
+        fitAnchors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FitAnchor'
+          description: Where to place fit annotations. Empty when there are none.
+        subjectBands:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubjectBand'
+          description: The person's outline, top to bottom, so annotations can be placed beside it. Bands without the person are left out.
+      description: 'Coming soon: how the size fits the shopper, and where to show it in the image.'
+      x-coming-soon: true
+    FitAnchor:
+      type: object
+      required:
+        - dimension
+        - x
+        - 'y'
+      properties:
+        dimension:
+          allOf:
+            - $ref: '#/components/schemas/FitDimension'
+          description: The `dimension` of the fit checks it belongs to.
+        side:
+          type: string
+          enum:
+            - left
+            - right
+          description: Which side a paired annotation is on. Absent for a central one.
+        x:
+          type: number
+          format: double
+        'y':
+          type: number
+          format: double
+      description: 'Coming soon: where to place a fit annotation in the try-on image. Coordinates run from 0 to 1 across the whole image, x rightwards and y downwards.'
+      x-coming-soon: true
+    FitCheck:
+      type: object
+      required:
+        - dimension
+        - fit
+      properties:
+        dimension:
+          allOf:
+            - $ref: '#/components/schemas/FitDimension'
+          description: What is measured. Several checks may share a dimension; show the worst.
+        fit:
+          $ref: '#/components/schemas/FitOutlook'
+      description: 'Coming soon: how one measurement fits.'
+      x-coming-soon: true
+    FitDimension:
+      type: string
+      enum:
+        - chest
+        - waist
+        - hip
+        - bottom
+        - total_length
+        - sleeve_length
+        - shoulder_width
+        - inseam
+        - other
+      description: 'Coming soon: what of the garment a fit check is about.'
+      x-coming-soon: true
+    FitOutlook:
+      type: string
+      enum:
+        - too_small
+        - runs_tight
+        - ideal
+        - runs_loose
+        - too_loose
+      description: 'Coming soon: how a size or one of its measurements fits. For a length, small means short and loose means long.'
+      x-coming-soon: true
+    HealthStatus:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - healthy
+      description: The API is available to accept requests.
+    HeightCalibration:
+      type: object
+      required:
+        - heightCm
+      properties:
+        heightCm:
+          type: number
+          format: float
+          minimum: 140
+          maximum: 220
+          description: The shopper's height in centimetres, from 140 to 220.
+          example: 173
+        prewarm:
+          allOf:
+            - $ref: '#/components/schemas/TryOnPrewarm'
+          description: A product to prepare a try-on of while the height is applied. The request doesn't wait for it.
+      description: The shopper's height, applied to a body.
+    HeightCalibrationFailedProblem:
+      type: object
+      required:
+        - kind
+        - bodyId
+      properties:
+        kind:
+          type: string
+          enum:
+            - height-calibration-failed
+        bodyId:
+          type: string
+          description: The body the height was meant for.
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: 'The height could not be set. The body exists and is unchanged: set a height on it with `setBodyHeight`.'
+    IdempotencyKeyMismatchProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - idempotency-key-mismatch
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: The `Idempotency-Key` belongs to a try-on of another body, revision, product or variant. Use the same key only to retry the same request, and a new one for a new request.
+    ImageMetadata:
+      type: object
+      required:
+        - originalWidth
+        - originalHeight
+      properties:
+        originalWidth:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Width of the original photo in pixels, before resizing.
+        originalHeight:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Height of the original photo in pixels, before resizing.
+        uploadedWidth:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 16384
+          description: Width of the uploaded photo in pixels. Send it together with `uploadedHeight` when resizing; otherwise omit both.
+        uploadedHeight:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 16384
+          description: Height of the uploaded photo in pixels. Send it together with `uploadedWidth` when resizing; otherwise omit both.
+        focalLengthMm:
+          type: number
+          format: float
+          description: Camera focal length in millimetres (`EXIF FocalLength`).
+        focalLength35mm:
+          type: number
+          format: float
+          description: 35 mm equivalent focal length in millimetres (`EXIF FocalLengthIn35mmFilm`).
+        focalPlaneXResolution:
+          type: number
+          format: float
+          description: Horizontal focal-plane resolution (`EXIF FocalPlaneXResolution`), in pixels per `focalPlaneResolutionUnit`.
+        focalPlaneYResolution:
+          type: number
+          format: float
+          description: Vertical focal-plane resolution (`EXIF FocalPlaneYResolution`), in pixels per `focalPlaneResolutionUnit`.
+        focalPlaneResolutionUnit:
+          type: integer
+          format: int32
+          description: 'Unit of the focal-plane resolutions: `2` for inches, `3` for centimetres (`EXIF FocalPlaneResolutionUnit`).'
+      description: |-
+        Dimensions and optional EXIF values of the original photo. Send them when the
+        device resized the photo before uploading it; otherwise the API reads what is
+        embedded in the upload.
+    InternalServerErrorProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - internal-server-error
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: The request failed because of an internal failure. It may be retried.
+    InvalidBodyIdProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - invalid-body-id
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: '`bodyId` is not a body id.'
+    InvalidBodyRevisionIdProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - invalid-body-revision-id
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: '`bodyRevisionId` is not a body revision id.'
+    InvalidConsentHashProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - invalid-consent-hash
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: '`consentHash` names none of the consent texts in our docs. Show the current texts and send their hash.'
+    InvalidContentTypeProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - invalid-content-type
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: '`contentType` is not an image type.'
+    InvalidIdempotencyKeyProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - invalid-idempotency-key
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: The `Idempotency-Key` is not 1 to 255 printable ASCII characters.
+    InvalidImageMetadataProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - invalid-image-metadata
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: Only one of `uploadedWidth` and `uploadedHeight` is sent in `imageMetadata`.
+    InvalidProductIdProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - invalid-product-id
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: A product id is malformed.
+    InvalidRequestProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - invalid-request
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: "The request is malformed: a field is missing or has the wrong type, the JSON, a header or a parameter can't be read, or the API has no operation with this method and path. `detail` says which."
+    InvalidSessionIdProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - invalid-session-id
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: '`sessionId` is not a session id.'
+    InvalidStagingKeyProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - invalid-staging-key
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: '`stagingKey` is not one `prepareBodyUpload` returned.'
+    InvalidTryOnIdProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - invalid-try-on-id
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: '`tryOnId` is not a try-on id.'
+    InvalidVariantIdProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - invalid-variant-id
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: '`variantId` is not a variant id.'
+    PrepareBodyUploadBody:
+      type: object
+      required:
+        - contentType
+        - byteSize
+      properties:
+        contentType:
+          type: string
+          description: MIME type of the photo, for example `image/jpeg`.
+          example: image/jpeg
+        byteSize:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 52428800
+          description: Exact size of the photo in bytes. The device must upload these same bytes without re-encoding them.
+          example: 1024000
+        fileName:
+          type: string
+          description: The photo's file name, if known.
+      description: Details of the photo the shopper's device will upload.
+    ProblemDetails:
+      type: object
+      required:
+        - kind
+        - title
+      properties:
+        kind:
+          type: string
+          description: Identifies the problem. Stable; branch on it.
+        title:
+          type: string
+          description: A short English summary for developers and logs.
+        detail:
+          type: string
+          description: An English explanation of this occurrence for developers and logs.
+      description: Error body for failed requests (`application/problem+json`). Branch on `kind` (and `reason` where present), never on the text.
+    ProductCatalog:
+      type: object
+      required:
+        - products
+      properties:
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductSummary'
+      description: The products of your shop that can be tried on.
+    ProductDetails:
+      type: object
+      required:
+        - productId
+        - variants
+      properties:
+        productId:
+          type: string
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductVariant'
+          description: Every variant that can be tried on.
+      description: 'What the API knows about a product: its variants. Names, prices, photos and ordering stay with your storefront.'
+    ProductNotFoundProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - product-not-found
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: Your shop has no such product, or it can't be tried on.
+    ProductSummary:
+      type: object
+      required:
+        - productId
+      properties:
+        productId:
+          type: string
+      description: A product of your shop.
+    ProductVariant:
+      type: object
+      required:
+        - id
+        - foreignVariantIds
+      properties:
+        id:
+          type: string
+        foreignVariantIds:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'This variant''s value on every axis the product is sold by, in your shop''s own ids: for example `{ colorway: "A100-259", size: "XS" }`. Keys are `colorway` and `size`, plus any further axis of the product. Use them to match the variant to your storefront''s selection and to add it to the cart.'
+          example:
+            colorway: A100-259
+            size: XS
+        foreignId:
+          type: string
+          description: Your shop's own id for this combination, such as its variant id or SKU, when the product names one. Use it to add the variant to the cart directly.
+          example: '44718293'
+      description: One sellable combination of a product. Pass its `id` as `variantId` to `createTryOn`.
+    RateLimitedProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - rate-limited
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: Too many requests for this secret key. Retry after the number of seconds in `Retry-After`.
+    SecretKeyProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - secret-key-required
+            - secret-key-malformed
+            - secret-key-invalid
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: The secret key is missing, malformed, unknown or revoked.
+    ServiceUnavailableProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - service-unavailable
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: The service is temporarily unavailable. Retry later.
+    Session:
+      type: object
+      required:
+        - sessionId
+        - expiresAt
+      properties:
+        sessionId:
+          type: string
+          description: Identifies the session in later requests. It is not a credential. A session ends after 60 minutes without use.
+        expiresAt:
+          type: string
+          format: date-time
+          description: When the session ends unless it is used again (UTC). Creating a body, setting a height and creating a try-on move it to 60 minutes later.
+      description: "One shopper's session with your shop: the owner of their photos, bodies and try-ons. Photos and bodies are deleted at the latest 90 minutes after the session's last use, try-ons 60 days after they were made."
+    SessionExpiredProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - session-expired
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: "The session ended: it was deleted, or not used for 60 minutes. Its bodies and try-ons can't be used any more. Create a new session, with the shopper's consent again."
+    SessionNotFoundProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - session-not-found
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: Your shop has no such session.
+    SizeEvaluation:
+      type: object
+      required:
+        - sizes
+      properties:
+        sizes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SizeVerdict'
+          description: Every size your shop sells, smallest first.
+        recommendation:
+          allOf:
+            - $ref: '#/components/schemas/SizeEvaluationRecommendation'
+          description: "**Coming soon:** this will still change, so don't build on it yet. The size that fits the shopper best. Only with `include=recommendation`."
+          x-coming-soon: true
+      description: Every size your shop sells of a product, judged for one body revision.
+    SizeEvaluationRecommendation:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - available
+            - unavailable
+          description: '`unavailable` when the product has no fit data for this body or no size is allowed.'
+        recommended:
+          type: object
+          additionalProperties:
+            type: string
+          description: The best size, one whose verdict is `allowed`. Present when `status` is `available`.
+      description: 'Coming soon: the size that fits the shopper best.'
+      x-coming-soon: true
+    SizeVerdict:
+      type: object
+      required:
+        - size
+        - verdict
+      properties:
+        size:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'The size in your shop''s ids, one per axis it is sold by, such as `{ size: "M" }` or `{ size: "32", length: "30" }`. Colorway is not part of a size.'
+        verdict:
+          type: string
+          enum:
+            - allowed
+            - too_small
+            - too_large
+          description: '`allowed`: the size can be tried on; only rarely does `createTryOn` still find while rendering that it is too large. `too_small` and `too_large`: `createTryOn` refuses it with `try-on-size-rejected`, so mark the size before the shopper picks it. Missing fit data never refuses a size.'
+        alternative:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'For a refused size: the nearest size in the right direction (larger for `too_small`, smaller for `too_large`) whose verdict in this response is `allowed`, keeping every other axis. Absent when your shop sells none, and for allowed sizes.'
+      description: Whether one size can be tried on, and where to go instead.
+    SubjectBand:
+      type: object
+      required:
+        - top
+        - bottom
+        - left
+        - right
+      properties:
+        top:
+          type: number
+          format: double
+        bottom:
+          type: number
+          format: double
+        left:
+          type: number
+          format: double
+        right:
+          type: number
+          format: double
+      description: "Coming soon: one horizontal band of the person's outline in the try-on image, garment included. Coordinates run from 0 to 1 across the whole image."
+      x-coming-soon: true
+    TryOn:
+      type: object
+      required:
+        - tryOnId
+        - status
+        - imageUrl
+      properties:
+        tryOnId:
+          type: string
+        status:
+          type: string
+          enum:
+            - completed
+        variantId:
+          type: string
+          description: The variant tried on. Absent once that variant was retired.
+        imageUrl:
+          type: string
+          description: Signed URL of the try-on image, fine to send to the shopper's device. Get the try-on again for a fresh URL.
+        fitAnalysis:
+          allOf:
+            - $ref: '#/components/schemas/FitAnalysis'
+          description: "**Coming soon:** this will still change, so don't build on it yet. How the size fits the shopper. Only with `include=fitAnalysis`, and absent when the fit could not be judged."
+          x-coming-soon: true
+      description: A finished try-on.
+    TryOnNotFoundProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - try-on-not-found
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: Your shop has no such try-on.
+    TryOnPrewarm:
+      type: object
+      required:
+        - productId
+      properties:
+        productId:
+          type: string
+          description: One of your products, the one the shopper will most likely try on next.
+      description: Prepares a try-on of a product in the background, so the next try-on of it is faster.
+    TryOnSizeRejectedProblem:
+      type: object
+      required:
+        - kind
+        - tryOnId
+        - verdict
+      properties:
+        kind:
+          type: string
+          enum:
+            - try-on-size-rejected
+        tryOnId:
+          type: string
+          description: The refused try-on. `getTryOn` returns this same refusal.
+        variantId:
+          type: string
+          description: The variant requested. Absent once that variant was retired.
+        verdict:
+          type: string
+          enum:
+            - too_small
+            - too_large
+        alternative:
+          type: object
+          additionalProperties:
+            type: string
+          description: A size your shop sells to try instead, in your shop's ids. Absent when there is none in that direction.
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: 'The size was refused for this body: `getSizeEvaluation` reports it as refused, or rendering found it too large. Offer `alternative`.'
+    UnsupportedFileTypeProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - unsupported-file-type
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: The uploaded file is not a JPEG, PNG, WebP, HEIC/HEIF or JPEG XL image. No body was created. Ask the shopper for a photo in one of these formats.
+    UnusableFileProblem:
+      type: object
+      required:
+        - kind
+        - reason
+      properties:
+        kind:
+          type: string
+          enum:
+            - unusable-file
+        reason:
+          $ref: '#/components/schemas/UnusableFileReason'
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: The uploaded file has a supported type but can't be used, as `reason` says. No body was created. Ask the shopper for another photo.
+    UnusableFileReason:
+      type: string
+      enum:
+        - multiple_images
+        - too_many_pixels
+        - too_large
+        - unreadable
+      description: |-
+        Reasons a file of a supported type can't be used: `multiple_images` for an
+        animation or a file that holds several images, `too_many_pixels` for an
+        image of more than 16,384 pixels per edge or 64,000,000 pixels in total,
+        `too_large` for a file of more than 50 MiB, `unreadable` for a file that is
+        empty, damaged or can't be read for another reason.
+    UploadHeader:
+      type: object
+      required:
+        - name
+        - value
+      properties:
+        name:
+          type: string
+        value:
+          type: string
+      description: An HTTP header the upload must send.
+    UploadNotFoundProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - upload-not-found
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: "The session has no upload with this `stagingKey`: the device hasn't uploaded the photo, or it was already used."
+    VariantNotFoundProblem:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - variant-not-found
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+      description: The product has no such variant.
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: Bearer
+servers:
+  - url: https://api.studio-vaai.com
+    description: Live
+    variables: {}

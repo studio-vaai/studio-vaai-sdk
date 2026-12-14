@@ -12,7 +12,7 @@ The core is split into subdomains. Each one is a module of `sdk-core`, which exp
 | [`image-metadata`](image-metadata/) | Plain Rust with no platform code. Reads a photo's focal-length EXIF and original pixel size from its headers.                                                                                                   |
 | [`formatting`](formatting/)         | Plain Rust with no platform code. Formats Unicode MessageFormat 2 messages to parts, so renderers style their markup.                                                                                           |
 | [`state-machine`](state-machine/)   | Plain Rust with no platform code. The try-on session's domain, its default experience, and the ordered effects the host performs for them. Its `uniffi` feature exports it in a UniFFI namespace of its own.    |
-| [`api`](api/)                       | The public API client, generated from the TypeSpec contract (`sdks/api/public`). Builds every request and reads every response; the host sends them. Its `uniffi` feature exports it in a namespace of its own. |
+| [`api`](api/)                       | The public API client, generated from the TypeSpec contract (`sdks/api/client`). Builds every request and reads every response; the host sends them. Its `uniffi` feature exports it in a namespace of its own. |
 
 ## Image metadata
 
@@ -38,9 +38,9 @@ The client never opens a connection. It builds the whole request (URL, `X-Client
 - `Problem { status, problem }`: an `application/problem+json` body, as the `ApiProblem` variant of the error model it matches. Where a status allows several models (the 422 of `createTryOn`), the literals each model fixes (`kind`, `reason`) tell them apart; a body no model matches is `ApiProblem::Other`.
 - `UnexpectedStatus`, `Decode`, `Transport` and `InvalidRequest` for the rest.
 
-**Versions.** The API is versioned by date (`YYYY-MM-DD`; see the API docs' versioning page). The client speaks the one version its contract names, `@OpenAPI.info`'s `version` in `sdks/api/public/core.tsp`. It sends that version as `X-Api-Version` with every request and exposes it as `api_version()` (`apiVersion()` in the bindings). The emitter refuses a version that isn't a calendar date, and a contract versioned with `@typespec/versioning`, which it can't yet narrow to one date. A new date is a breaking contract change: bump it in `core.tsp`, regenerate, and release the SDKs.
+**Versions.** The API is versioned by date (`YYYY-MM-DD`; see the API docs' versioning page). The client speaks the one version its contract names, `@OpenAPI.info`'s `version` in `sdks/api/client/core.tsp`. It sends that version as `X-Api-Version` with every request and exposes it as `api_version()` (`apiVersion()` in the bindings). The emitter refuses a version that isn't a calendar date, and a contract versioned with `@typespec/versioning`, which it can't yet narrow to one date. A new date is a breaking contract change: bump it in `core.tsp`, regenerate, and release the SDKs.
 
-Strings the contract limits to a set of literals are enums with an `Unknown { value }` case, so a client keeps decoding values a newer server adds. `x-internal` operations and fields are not generated, nor the `experiments` (OpenFeature) operations, which go through an OFREP provider.
+Strings the contract limits to a set of literals are enums with an `Unknown { value }` case, so a client keeps decoding values a newer server adds. The `experiments` (OpenFeature) operations are not generated; they go through an OFREP provider.
 
 In Swift:
 

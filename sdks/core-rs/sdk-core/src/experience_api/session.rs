@@ -42,6 +42,7 @@ pub async fn establish_experience_session(
         .create_cookie_session(CreateCookieSessionBody {
             cookie_challenge,
             data_processing_consent: true,
+            consent_hash: None,
         })
         .await;
     if !host.is_current() {
@@ -63,6 +64,7 @@ pub async fn establish_experience_session(
             let bearer = client
                 .create_bearer_session(CreateBearerSessionBody {
                     data_processing_consent: true,
+                    consent_hash: None,
                 })
                 .await;
             if !host.is_current() {

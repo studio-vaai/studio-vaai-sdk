@@ -6,7 +6,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "generate": "tsp compile public && tsp compile analytics && tsp compile client"
+    "generate": "tsp compile client && tsp compile server && tsp compile analytics && tsp compile rust-client"
   },
   "devDependencies": {
     "@typespec/compiler": "^1.17.0",

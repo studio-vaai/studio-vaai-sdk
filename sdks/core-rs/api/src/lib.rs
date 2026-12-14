@@ -1,6 +1,6 @@
 //! The studio vaai public API client, generated from the TypeSpec contract.
 //!
-//! `generated.rs` is written by `sdks/api/emitters/rust-client.js` from `sdks/api/public`: the
+//! `generated.rs` is written by `sdks/api/emitters/rust-client.js` from `sdks/api/client`: the
 //! models, errors and, per operation, a request builder, a response parser and an async method
 //! on [`ApiClient`]. The rest is hand-written: the [`HttpTransport`] each platform implements
 //! with its own HTTP stack, the client, and the decoding the generated code calls.

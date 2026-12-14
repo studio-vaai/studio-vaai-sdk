@@ -1,1 +1,1 @@
-import "../public/analytics.tsp";
+import "../client/analytics.tsp";

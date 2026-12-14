@@ -1,0 +1,18 @@
+[
+  {
+    "version": "2026-12-14-1",
+    "language": "de",
+    "hash": "42af97b8131816651249b2b9f4bf720e15da23bea5d3aacd20b683a3b5f6d114",
+    "checkbox": "Ich willige ausdrücklich in die Verarbeitung meines Fotos und meiner Körpermaße (Gesundheitsdaten) für die virtuelle Anprobe ein.",
+    "withdrawal": "Die Einwilligung ist freiwillig. Du kannst sie jederzeit per E-Mail an info@studio-vaai.com widerrufen. Die Rechtmäßigkeit der bis zum Widerruf erfolgten Verarbeitung bleibt davon unberührt. Weitere Informationen findest du in der [Datenschutzerklärung der studio vaai GmbH](https://studio-vaai.com/try-on/privacy).",
+    "terms": "Mit dem Fortfahren akzeptierst du die [AGB](https://studio-vaai.com/try-on/terms) der studio vaai GmbH."
+  },
+  {
+    "version": "2026-12-14-1",
+    "language": "en",
+    "hash": "c4f4376f305d6deb4e118a554f1e309724183e9af77e957c483d7c9bc2e6534d",
+    "checkbox": "I explicitly consent to the processing of my photo and my body measurements (health data) for the virtual try-on.",
+    "withdrawal": "This consent is voluntary. You can withdraw it at any time by emailing info@studio-vaai.com. Withdrawing your consent does not affect the lawfulness of any processing carried out before the withdrawal. For more information, please see [studio vaai GmbH’s Privacy Policy](https://studio-vaai.com/try-on/privacy).",
+    "terms": "By continuing, you agree to studio vaai GmbH’s [Terms and Conditions](https://studio-vaai.com/try-on/terms)."
+  }
+]

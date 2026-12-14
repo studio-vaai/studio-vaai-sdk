@@ -13,7 +13,6 @@ namespace StudioVaai {
       | CommonBadRequestProblemKind
       | UploadBadRequestProblemKind
       | BodyIdBadRequestProblemKind
-      | "invalid-height"
       | "invalid-staging-key"
       | "invalid-image-metadata";
   }
@@ -198,7 +197,7 @@ namespace StudioVaai {
   }
 
   @error
-  @doc("The image was rejected and no body was created. Use `title` or `detail` as a fallback explanation if no localized message is available.")
+  @doc("The image was rejected and no body was created.")
   model BodyValidationFailed extends ProblemDetails {
     kind: "body-validation-failed";
 
@@ -214,7 +213,9 @@ namespace StudioVaai {
 
   @doc("Height to apply to the body, with an optional product to prepare for the next try-on.")
   model SetBodyHeightBody {
-    @doc("Height to set, in centimetres.")
+    @doc("Height to set, in centimetres, from 140 to 220.")
+    @minValue(140)
+    @maxValue(220)
     @example(173)
     heightCm: float32;
 
@@ -236,8 +237,8 @@ namespace StudioVaai {
     @post
     @route("/bodies/upload-urls")
     @operationId("prepareBodyUpload")
-    @summary("Prepare a body image upload")
-    @doc("Get a temporary URL for uploading an image. Upload the image bytes using the returned `method` and `requiredHeaders`, then pass `stagingKey` to `createBody`.")
+    @summary("Prepare a photo upload")
+    @doc("Get a signed URL to upload a photo to. Upload the photo's bytes with the returned `method` and `requiredHeaders`, then pass `stagingKey` to `createBody`.")
     prepareBodyUpload(
       ...ApiVersionHeader,
       ...ClientApiKeyHeader,
@@ -257,7 +258,7 @@ namespace StudioVaai {
     @route("/bodies")
     @operationId("createBody")
     @summary("Create a body")
-    @doc("Create a body from an uploaded image. This request waits for processing to finish. On success, use `body.bodyId` for height updates, size recommendations, and try-ons. The response also includes the height estimate and source image URL. Unsuitable images return `422` without creating a body. Missing, expired, or inaccessible uploads return `404`.")
+    @doc("Create a body from an uploaded photo. Waits until the photo is processed. Use `body.bodyId` to set the height, evaluate sizes and create try-ons.")
     createBody(
       ...ApiVersionHeader,
       ...ClientApiKeyHeader,
@@ -280,7 +281,7 @@ namespace StudioVaai {
     @route("/bodies")
     @operationId("listBodies")
     @summary("List bodies")
-    @doc("List the bodies in the current session. Includes bodies whose height has not been set; these omit `userProvidedHeightCm`. Each body includes a valid source image URL and its expiry, so this operation can also refresh expired URLs. Returns an empty `bodies` array when there are no bodies.")
+    @doc("List the session's bodies with fresh image URLs. A body whose height hasn't been set has no `userProvidedHeightCm`.")
     listBodies(...ApiVersionHeader, ...ClientApiKeyHeader):
       | {
           ...NoStoreResponseHeaders;
@@ -295,8 +296,8 @@ namespace StudioVaai {
     @patch
     @route("/bodies/{bodyId}/height")
     @operationId("setBodyHeight")
-    @summary("Set Body Height")
-    @doc("Set the body's height in centimetres. A successful update returns `204` with no response body by default. With `returnRevision` it returns `200` with the exact revision written. Invalid input returns `400`. If the body cannot be adjusted to the requested height, the API returns `422` and keeps the previous values. Missing or inaccessible bodies return `404`.")
+    @summary("Set a body's height")
+    @doc("Set or change the shopper's height on a body. Answers 204, or 200 with the revision it produced when you send `returnRevision`. If the body can't be adjusted to this height, it answers 422 and keeps the previous values.")
     setBodyHeight(
       ...ApiVersionHeader,
       ...ClientApiKeyHeader,

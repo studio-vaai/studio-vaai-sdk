@@ -3,10 +3,8 @@ import "./core.tsp";
 using TypeSpec.Http;
 using TypeSpec.OpenAPI;
 
-namespace StudioVaai {
-  // API availability
-
-  @doc("The public API is available to accept requests.")
+namespace StudioVaaiServer {
+  @doc("The API is available to accept requests.")
   model HealthStatus {
     status: "healthy";
   }
@@ -18,13 +16,13 @@ namespace StudioVaai {
     @get
     @operationId("getHealth")
     @summary("Check API availability")
-    @doc("Check whether the public API is available to accept requests. Returns 200 when available or 503 when unavailable. No API key or session is required. Responses must not be cached.")
+    @doc("Returns 200 when the API accepts requests and 503 when it doesn't. Needs no secret key.")
     getHealth():
       | {
           ...NoStoreResponseHeaders;
           @statusCode _: 200;
           @body health: HealthStatus;
         }
-      | NoStoreServiceUnavailableResponse;
+      | ServiceUnavailableResponse;
   }
 }

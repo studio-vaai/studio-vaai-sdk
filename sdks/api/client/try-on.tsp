@@ -1,5 +1,4 @@
 import "./core.tsp";
-import "./diagnostics.tsp";
 
 using TypeSpec.Http;
 using TypeSpec.OpenAPI;
@@ -57,11 +56,12 @@ namespace StudioVaai {
   model TryOnIdempotencyConflictResponse
     is NoStoreProblemResponse<409, TryOnIdempotencyConflictProblem>;
 
-  @doc("The requested garment size was rejected. Use reason to choose a localized message; title and detail provide fallback text.")
+  @doc("The requested garment size was rejected. Use `reason` to choose a localized message.")
   model TryOnSizeRejectedResponse
     is NoStoreProblemResponse<422, TryOnGarmentTooSmall | TryOnGarmentTooLarge>;
 
-  @doc("Fit assessment for one size-chart measurement, including garment and shopper measurements and the resulting fit category.")
+  @doc("Coming soon: fit assessment for one size-chart measurement, including garment and shopper measurements and the resulting fit category.")
+  @extension("x-coming-soon", true)
   model FitCheck {
     @doc("Size-chart measurement identifier, such as `chest_width`.")
     pointId: string;
@@ -97,7 +97,8 @@ namespace StudioVaai {
     sentence: string;
   }
 
-  @doc("One ranked size suggestion from the brand size chart, best first.")
+  @doc("Coming soon: one ranked size suggestion from the brand size chart, best first.")
+  @extension("x-coming-soon", true)
   model SizeRecommendation {
     @doc("This size on every axis it is sold by, in your shop's own ids (for example `{ size: \"M\" }`, or `{ size: \"32\", style: \"32\" }` for waist × length). Colorway is not part of a size.")
     foreignIds: Record<string>;
@@ -121,7 +122,8 @@ namespace StudioVaai {
     gate?: "too_small" | "too_large";
   }
 
-  @doc("Size recommendations for a body and product. Includes the best available size and a ranked breakdown of all size-chart entries.")
+  @doc("Coming soon: size recommendations for a body and product. Includes the best available size and a ranked breakdown of all size-chart entries.")
+  @extension("x-coming-soon", true)
   model RecommendedSize {
     @doc("The body revision used to compute this recommendation.")
     bodyRevisionId?: string;
@@ -130,6 +132,38 @@ namespace StudioVaai {
 
     @doc("The size-chart entries your shop sells, ranked best first. Empty when no size chart is available. For products with multiple variant axes, each entry describes one published combination.")
     recommendations: SizeRecommendation[];
+  }
+
+  @doc("Whether one size can be tried on, and where to go instead.")
+  model SizeVerdict {
+    @doc("The size in your shop's ids, one per axis it is sold by, such as `{ size: \"M\" }` or `{ size: \"32\", length: \"30\" }`. Colorway is not part of a size.")
+    size: Record<string>;
+
+    @doc("`allowed`: the size can be tried on; only rarely does `createTryOn` still find while rendering that it is too large. `too_small` and `too_large`: `createTryOn` refuses it with `try-on-size-rejected`, so mark the size before the shopper picks it. Missing fit data never refuses a size.")
+    verdict: "allowed" | "too_small" | "too_large";
+
+    @doc("For a refused size: the nearest size in the right direction (larger for `too_small`, smaller for `too_large`) whose verdict in this response is `allowed`, keeping every other axis. Absent when your shop sells none, and for allowed sizes.")
+    alternative?: Record<string>;
+  }
+
+  @doc("Coming soon: the size that fits the shopper best.")
+  @extension("x-coming-soon", true)
+  model SizeEvaluationRecommendation {
+    @doc("`unavailable` when the product has no fit data for this body or no size is allowed.")
+    status: "available" | "unavailable";
+
+    @doc("The best size, one whose verdict is `allowed`. Present when `status` is `available`.")
+    recommended?: Record<string>;
+  }
+
+  @doc("Every size your shop sells of a product, judged for one body revision.")
+  model SizeEvaluation {
+    @doc("Every size your shop sells, smallest first.")
+    sizes: SizeVerdict[];
+
+    @doc("${comingSoon} The size that fits the shopper best. Only with `include=recommendation`.")
+    @extension("x-coming-soon", true)
+    recommendation?: SizeEvaluationRecommendation;
   }
 
   @doc("The variant to try on.")
@@ -194,10 +228,6 @@ namespace StudioVaai {
 
     @doc("Optional outline of the person in the try-on image, as horizontal bands from top to bottom. Bands without the person are omitted. Place fit annotations in the free space beside these bands so they do not cover the person.")
     subjectBands?: SubjectBand[];
-
-    @doc("Diagnostic metadata for internal tooling.")
-    @extension("x-internal", true)
-    provenance?: TryOnProvenance;
   }
 
   @error
@@ -229,14 +259,49 @@ namespace StudioVaai {
     reason: "garment_too_large";
   }
 
-  @doc("Get size recommendations, create try-ons, and retrieve their results. All operations require a client API key and a session. Every success and error response includes Cache-Control: no-store. Errors use application/problem+json.")
+  @doc("Evaluate sizes, create try-ons, and retrieve their results. All operations require a client API key and a session. Every success and error response includes Cache-Control: no-store. Errors use application/problem+json.")
   @tag("try-on")
   interface TryOn {
+    @get
+    @route("/products/{productId}/size-evaluation")
+    @operationId("getSizeEvaluation")
+    @summary("Evaluate a product's sizes")
+    @doc("Tells for each size your shop sells whether it can be tried on, by the rule `createTryOn` refuses sizes with before it renders. Coming soon: `include=recommendation` adds the size that fits best.")
+    getSizeEvaluation(
+      ...ApiVersionHeader,
+      ...ClientApiKeyHeader,
+      @path productId: string,
+
+      @doc("The body to judge. Must belong to the current session.")
+      @query
+      bodyId: string,
+
+      @doc("The body revision to judge, from `createBody` or `setBodyHeight`. Omit to use the current revision.")
+      @query
+      bodyRevisionId?: string,
+
+      @doc("${comingSoon} Extra fields to return: `recommendation` adds the size that fits best.")
+      @extension("x-coming-soon", true)
+      @query
+      include?: "recommendation",
+    ):
+      | {
+          ...NoStoreResponseHeaders;
+          @statusCode _: 200;
+          @body evaluation: SizeEvaluation;
+        }
+      | TryOnBadRequestResponse
+      | SessionUnauthorizedResponse
+      | SessionForbiddenResponse
+      | TryOnNotFoundResponse
+      | NoStoreInternalServerErrorResponse;
+
     @get
     @route("/products/{productId}/recommended-size")
     @operationId("getRecommendedSize")
     @summary("Get size recommendations")
-    @doc("Get ranked size recommendations for a product and a body whose height has been set. If no size is eligible for try-on, `recommendedForeignIds` is absent; the ranked breakdown remains available.")
+    @extension("x-internal", true)
+    @doc("For the studio vaai SDKs only. Use `getSizeEvaluation` instead. Returns ranked size recommendations for a product and a body whose height has been set. If no size is eligible for try-on, `recommendedForeignIds` is absent; the ranked breakdown remains available.")
     getRecommendedSize(
       ...ApiVersionHeader,
       ...ClientApiKeyHeader,
@@ -264,8 +329,8 @@ namespace StudioVaai {
     @post
     @route("/products/{productId}/try-on")
     @operationId("createTryOn")
-    @summary("Generate a try-on")
-    @doc("Generate a try-on for a body and a published product variant. This request waits for completion. Success returns 201 with the image. A size rejection returns a 422 problem response with a reason and a suggested alternative size. Use `getProductDetails` to discover the product's variants. Send an `Idempotency-Key` so a retry after a lost response cannot create, and bill, a second try-on.")
+    @summary("Create a try-on")
+    @doc("Render a body in a variant. Waits until the image is ready: 201 with the image, or 422 when the size is refused. Send an `Idempotency-Key` so a retry after a lost response can't create, and bill, a second try-on.")
     createTryOn(
       ...ApiVersionHeader,
       ...ClientApiKeyHeader,
@@ -278,11 +343,6 @@ namespace StudioVaai {
       @doc("Body to use for the try-on. Must belong to the current session.")
       @query
       bodyId: string,
-
-      @doc("Optional diagnostic fields for internal tooling.")
-      @extension("x-internal", true)
-      @query
-      include?: string,
 
       @body body: CreateTryOnBody,
     ):
@@ -304,16 +364,11 @@ namespace StudioVaai {
     @route("/try-ons/{tryOnId}")
     @operationId("getTryOn")
     @summary("Get a try-on")
-    @doc("Retrieve a try-on result from the current session. An image returns 200. A stored size rejection returns the same 422 problem response as creation. A missing or inaccessible try-on returns 404.")
+    @doc("Read a try-on again, with a fresh image URL: 200 with the image, or the same 422 its creation answered.")
     getTryOn(
       ...ApiVersionHeader,
       ...ClientApiKeyHeader,
       @path tryOnId: string,
-
-      @doc("Optional diagnostic fields for internal tooling.")
-      @extension("x-internal", true)
-      @query
-      include?: string,
     ):
       | {
           ...NoStoreResponseHeaders;

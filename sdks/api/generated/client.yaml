@@ -2,7 +2,6 @@ openapi: 3.0.0
 info:
   title: studio vaai Public API
   version: '2026-11-05'
-  summary: Integrate virtual try-on into your storefront.
   description: Create shopper sessions, upload photos, retrieve size recommendations, and generate virtual try-ons. Business API requests use your shop's `X-Client-Api-Key`; OFREP evaluations use `X-API-Key`. Shopper-specific operations also require a Bearer session token or session cookie.
 tags:
   - name: meta
@@ -16,7 +15,7 @@ paths:
     post:
       operationId: createBody
       summary: Create a body
-      description: Create a body from an uploaded image. This request waits for processing to finish. On success, use `body.bodyId` for height updates, size recommendations, and try-ons. The response also includes the height estimate and source image URL. Unsuitable images return `422` without creating a body. Missing, expired, or inaccessible uploads return `404`.
+      description: Create a body from an uploaded photo. Waits until the photo is processed. Use `body.bodyId` to set the height, evaluate sizes and create try-ons.
       parameters:
         - $ref: '#/components/parameters/ApiVersionHeader'
         - $ref: '#/components/parameters/ClientApiKeyHeader'
@@ -130,7 +129,7 @@ paths:
     get:
       operationId: listBodies
       summary: List bodies
-      description: List the bodies in the current session. Includes bodies whose height has not been set; these omit `userProvidedHeightCm`. Each body includes a valid source image URL and its expiry, so this operation can also refresh expired URLs. Returns an empty `bodies` array when there are no bodies.
+      description: List the session's bodies with fresh image URLs. A body whose height hasn't been set has no `userProvidedHeightCm`.
       parameters:
         - $ref: '#/components/parameters/ApiVersionHeader'
         - $ref: '#/components/parameters/ClientApiKeyHeader'
@@ -210,8 +209,8 @@ paths:
   /bodies/upload-urls:
     post:
       operationId: prepareBodyUpload
-      summary: Prepare a body image upload
-      description: Get a temporary URL for uploading an image. Upload the image bytes using the returned `method` and `requiredHeaders`, then pass `stagingKey` to `createBody`.
+      summary: Prepare a photo upload
+      description: Get a signed URL to upload a photo to. Upload the photo's bytes with the returned `method` and `requiredHeaders`, then pass `stagingKey` to `createBody`.
       parameters:
         - $ref: '#/components/parameters/ApiVersionHeader'
         - $ref: '#/components/parameters/ClientApiKeyHeader'
@@ -297,8 +296,8 @@ paths:
   /bodies/{bodyId}/height:
     patch:
       operationId: setBodyHeight
-      summary: Set Body Height
-      description: Set the body's height in centimetres. A successful update returns `204` with no response body by default. With `returnRevision` it returns `200` with the exact revision written. Invalid input returns `400`. If the body cannot be adjusted to the requested height, the API returns `422` and keeps the previous values. Missing or inaccessible bodies return `404`.
+      summary: Set a body's height
+      description: Set or change the shopper's height on a body. Answers 204, or 200 with the revision it produced when you send `returnRevision`. If the body can't be adjusted to this height, it answers 422 and keeps the previous values.
       parameters:
         - $ref: '#/components/parameters/ApiVersionHeader'
         - $ref: '#/components/parameters/ClientApiKeyHeader'
@@ -425,7 +424,7 @@ paths:
     get:
       operationId: getHealth
       summary: Check API availability
-      description: Check whether the public API is available to accept requests. Returns 200 when available or 503 when unavailable. No API key or session is required. Responses must not be cached.
+      description: Returns 200 when the API accepts requests and 503 when it doesn't. Needs no API key.
       parameters: []
       responses:
         '200':
@@ -692,7 +691,7 @@ paths:
     get:
       operationId: listProducts
       summary: List products
-      description: List the products of your shop that can be tried on. Requires the shop client API key; no shopper session is needed.
+      description: List your shop's products that can be tried on. Needs no session.
       parameters:
         - $ref: '#/components/parameters/ApiVersionHeader'
         - $ref: '#/components/parameters/ClientApiKeyHeader'
@@ -722,24 +721,17 @@ paths:
   /products/by-foreign-id/{foreignId}:
     get:
       operationId: getProductByForeignId
-      summary: Find a product by your own id
-      description: Retrieve a product by the id your storefront uses for it. A `product-not-found` error means the product cannot be tried on, so hide the try-on entry point. Requires the shop client API key; no shopper session is needed.
+      summary: Get a product by your id
+      description: "Get a product by the id your storefront uses for it. `product-not-found` means it can't be tried on: hide the try-on entry point. Needs no session."
       parameters:
         - $ref: '#/components/parameters/ApiVersionHeader'
         - $ref: '#/components/parameters/ClientApiKeyHeader'
         - name: foreignId
           in: path
           required: true
+          description: Your shop's id for the product.
           schema:
             type: string
-        - name: include
-          in: query
-          required: false
-          description: Optional diagnostic fields for internal tooling.
-          schema:
-            type: string
-          x-internal: true
-          explode: false
       responses:
         '200':
           description: The request has succeeded.
@@ -772,8 +764,8 @@ paths:
   /products/{productId}:
     get:
       operationId: getProductDetails
-      summary: Get product details
-      description: Retrieve a product's variants and fit details. Requires the shop client API key; no shopper session is needed. Products outside your shop return a `product-not-found` error.
+      summary: Get a product
+      description: Get a product's variants. Products of other shops are `product-not-found`. Needs no session.
       parameters:
         - $ref: '#/components/parameters/ApiVersionHeader'
         - $ref: '#/components/parameters/ClientApiKeyHeader'
@@ -782,14 +774,6 @@ paths:
           required: true
           schema:
             type: string
-        - name: include
-          in: query
-          required: false
-          description: Optional diagnostic fields for internal tooling.
-          schema:
-            type: string
-          x-internal: true
-          explode: false
       responses:
         '200':
           description: The request has succeeded.
@@ -823,7 +807,7 @@ paths:
     get:
       operationId: getRecommendedSize
       summary: Get size recommendations
-      description: Get ranked size recommendations for a product and a body whose height has been set. If no size is eligible for try-on, `recommendedForeignIds` is absent; the ranked breakdown remains available.
+      description: For the studio vaai SDKs only. Use `getSizeEvaluation` instead. Returns ranked size recommendations for a product and a body whose height has been set. If no size is eligible for try-on, `recommendedForeignIds` is absent; the ranked breakdown remains available.
       parameters:
         - $ref: '#/components/parameters/ApiVersionHeader'
         - $ref: '#/components/parameters/ClientApiKeyHeader'
@@ -934,11 +918,135 @@ paths:
                 $ref: '#/components/schemas/InternalServerErrorProblem'
       tags:
         - try-on
+      x-internal: true
+  /products/{productId}/size-evaluation:
+    get:
+      operationId: getSizeEvaluation
+      summary: Evaluate a product's sizes
+      description: 'Tells for each size your shop sells whether it can be tried on, by the rule `createTryOn` refuses sizes with before it renders. Coming soon: `include=recommendation` adds the size that fits best.'
+      parameters:
+        - $ref: '#/components/parameters/ApiVersionHeader'
+        - $ref: '#/components/parameters/ClientApiKeyHeader'
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: bodyId
+          in: query
+          required: true
+          description: The body to judge. Must belong to the current session.
+          schema:
+            type: string
+          explode: false
+        - name: bodyRevisionId
+          in: query
+          required: false
+          description: The body revision to judge, from `createBody` or `setBodyHeight`. Omit to use the current revision.
+          schema:
+            type: string
+          explode: false
+        - name: include
+          in: query
+          required: false
+          description: "**Coming soon:** this will still change, so don't build on it yet. Extra fields to return: `recommendation` adds the size that fits best."
+          schema:
+            type: string
+            enum:
+              - recommendation
+          x-coming-soon: true
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SizeEvaluation'
+        '400':
+          description: Some request fields are missing, invalid, or conflicting.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TryOnBadRequestProblem'
+        '401':
+          description: The session credential is missing, malformed, invalid, expired, or used with the wrong transport.
+          headers:
+            WWW-Authenticate:
+              required: true
+              description: HTTP authentication challenge for the session credential accepted by this endpoint.
+              schema:
+                type: string
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SessionUnauthorizedProblem'
+        '403':
+          description: The shop, Origin, or session scope does not permit this request.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SessionForbiddenProblem'
+        '404':
+          description: The requested body, product, variant, or try-on was not found.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TryOnNotFoundProblem'
+        '500':
+          description: An internal failure prevented the request from being completed.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorProblem'
+      tags:
+        - try-on
   /products/{productId}/try-on:
     post:
       operationId: createTryOn
-      summary: Generate a try-on
-      description: Generate a try-on for a body and a published product variant. This request waits for completion. Success returns 201 with the image. A size rejection returns a 422 problem response with a reason and a suggested alternative size. Use `getProductDetails` to discover the product's variants. Send an `Idempotency-Key` so a retry after a lost response cannot create, and bill, a second try-on.
+      summary: Create a try-on
+      description: "Render a body in a variant. Waits until the image is ready: 201 with the image, or 422 when the size is refused. Send an `Idempotency-Key` so a retry after a lost response can't create, and bill, a second try-on."
       parameters:
         - $ref: '#/components/parameters/ApiVersionHeader'
         - $ref: '#/components/parameters/ClientApiKeyHeader'
@@ -959,14 +1067,6 @@ paths:
           description: Body to use for the try-on. Must belong to the current session.
           schema:
             type: string
-          explode: false
-        - name: include
-          in: query
-          required: false
-          description: Optional diagnostic fields for internal tooling.
-          schema:
-            type: string
-          x-internal: true
           explode: false
       responses:
         '201':
@@ -1053,7 +1153,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TryOnIdempotencyConflictProblem'
         '422':
-          description: The requested garment size was rejected. Use reason to choose a localized message; title and detail provide fallback text.
+          description: The requested garment size was rejected. Use `reason` to choose a localized message.
           headers:
             Cache-Control:
               required: true
@@ -1104,8 +1204,8 @@ paths:
   /session:
     get:
       operationId: getSession
-      summary: Get the current session
-      description: Retrieve the expiry time of the current Bearer or cookie session. Requires the shop client API key.
+      summary: Get a session
+      description: Check whether the current session is still active, and until when.
       parameters:
         - $ref: '#/components/parameters/ApiVersionHeader'
         - $ref: '#/components/parameters/ClientApiKeyHeader'
@@ -1184,8 +1284,8 @@ paths:
         - session
     delete:
       operationId: deleteSession
-      summary: Delete the current session
-      description: End the current Bearer or cookie session. Invalidates the credential and clears the cookie in cookie mode.
+      summary: End a session
+      description: End the current Bearer or cookie session now. Its photos and bodies are deleted within minutes, its try-ons 60 days after they were made. Invalidates the credential and clears the cookie in cookie mode.
       parameters:
         - $ref: '#/components/parameters/ApiVersionHeader'
         - $ref: '#/components/parameters/ClientApiKeyHeader'
@@ -1265,7 +1365,7 @@ paths:
   /session/bearer:
     post:
       operationId: createBearerSession
-      summary: Create a bearer shopper session
+      summary: Create a bearer session
       description: "Create a bearer session after obtaining the shopper's consent. Send X-Client-Api-Key, omit Authorization, and use credentials: omit. No cookie preparation or challenge is required. Returns the session token in JSON and does not set a session cookie. Send the token as Authorization: Bearer <session_token> on subsequent requests, with credentials omitted."
       parameters:
         - $ref: '#/components/parameters/ApiVersionHeader'
@@ -1336,7 +1436,7 @@ paths:
   /session/bearer/refresh:
     post:
       operationId: refreshBearerSession
-      summary: Refresh the current bearer session
+      summary: Refresh a bearer session
       description: 'Replace the current bearer session token and extend the session. Send the shop client key and Authorization: Bearer <session_token> with credentials omitted. Returns the replacement token in JSON and does not set a session cookie. The previous credential becomes invalid. Cookie credentials are not accepted on this endpoint.'
       parameters:
         - $ref: '#/components/parameters/ApiVersionHeader'
@@ -1419,7 +1519,7 @@ paths:
   /session/cookie:
     post:
       operationId: createCookieSession
-      summary: Create a cookie shopper session
+      summary: Create a cookie session
       description: "Create a cookie session after obtaining the shopper's consent. First call prepareCookieSession, then send its challenge as cookieChallenge with credentials included, the same shop client key and registered Origin, and no Authorization header. The server validates the challenge and checks its preparation cookie before creating a shopper, session, or consent record. Missing, invalid, expired, or incorrectly scoped challenges, or a present but mismatched preparation cookie, return session-preparation-invalid. A valid challenge with no preparation cookie returns session-cookie-unavailable. Both errors leave the shopper, session, and consent record uncreated; this operation never creates a bearer session. Success sets a shop-scoped Secure, HttpOnly, SameSite=None, Partitioned session cookie without exposing the token in JSON. Use credentials: include on subsequent requests. Verify the actual session with getSession; a failed verification must not trigger automatic bearer fallback."
       parameters:
         - $ref: '#/components/parameters/ApiVersionHeader'
@@ -1497,7 +1597,7 @@ paths:
   /session/cookie/prepare:
     post:
       operationId: prepareCookieSession
-      summary: Prepare cookie-based session creation
+      summary: Prepare a cookie session
       description: Call once with credentials included, the shop client key, a registered Origin, and no Authorization header. No request body is required. Sets a temporary, non-authenticating shop-scoped cookie with Secure, HttpOnly, SameSite=None, Partitioned, and a 60-second lifetime, and returns a challenge. No shopper, session, or consent record is created. Next call createCookieSession with the challenge and credentials included; cookie verification happens during creation. Preparation alone does not establish cookie support or verify browser enforcement of partition isolation. Bearer session creation does not require preparation.
       parameters:
         - $ref: '#/components/parameters/ApiVersionHeader'
@@ -1566,7 +1666,7 @@ paths:
   /session/cookie/refresh:
     post:
       operationId: refreshCookieSession
-      summary: Refresh the current cookie session
+      summary: Refresh a cookie session
       description: Replace the current cookie session credential and extend the session. Send the shop client key and session cookie with credentials included, a registered Origin, and no Authorization header. Cookie preparation is not required. Returns expiry metadata and sets a replacement HttpOnly session cookie without exposing the credential in JSON. The previous credential becomes invalid. Bearer credentials are not accepted on this endpoint.
       parameters:
         - $ref: '#/components/parameters/ApiVersionHeader'
@@ -1654,7 +1754,7 @@ paths:
     get:
       operationId: getTryOn
       summary: Get a try-on
-      description: Retrieve a try-on result from the current session. An image returns 200. A stored size rejection returns the same 422 problem response as creation. A missing or inaccessible try-on returns 404.
+      description: 'Read a try-on again, with a fresh image URL: 200 with the image, or the same 422 its creation answered.'
       parameters:
         - $ref: '#/components/parameters/ApiVersionHeader'
         - $ref: '#/components/parameters/ClientApiKeyHeader'
@@ -1663,14 +1763,6 @@ paths:
           required: true
           schema:
             type: string
-        - name: include
-          in: query
-          required: false
-          description: Optional diagnostic fields for internal tooling.
-          schema:
-            type: string
-          x-internal: true
-          explode: false
       responses:
         '200':
           description: The request has succeeded.
@@ -1743,7 +1835,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TryOnNotFoundProblem'
         '422':
-          description: The requested garment size was rejected. Use reason to choose a localized message; title and detail provide fallback text.
+          description: The requested garment size was rejected. Use `reason` to choose a localized message.
           headers:
             Cache-Control:
               required: true
@@ -1841,7 +1933,6 @@ components:
             - invalid-content-type
             - invalid-byte-size
             - invalid-body-id
-            - invalid-height
             - invalid-staging-key
             - invalid-image-metadata
       allOf:
@@ -1948,7 +2039,7 @@ components:
           description: Why the image was rejected. Use this code to choose a localized message.
       allOf:
         - $ref: '#/components/schemas/ProblemDetails'
-      description: The image was rejected and no body was created. Use `title` or `detail` as a fallback explanation if no localized message is available.
+      description: The image was rejected and no body was created.
     CookieSessionCreated:
       type: object
       required:
@@ -2013,6 +2104,9 @@ components:
           enum:
             - true
           description: The shopper has explicitly consented to processing their photo and body measurements. Must be `true`.
+        consentHash:
+          type: string
+          description: 'Which of our consent texts the shopper agreed to: the hash our docs show for its version and language. Send it when your own interface shows them; our SDKs, which show their own text, omit it.'
       description: The shopper's explicit consent to process their photo and body measurements. Obtain consent before creating a bearer session.
     CreateCookieSessionBody:
       type: object
@@ -2025,6 +2119,9 @@ components:
           enum:
             - true
           description: The shopper has explicitly consented to processing their photo and body measurements. Must be `true`.
+        consentHash:
+          type: string
+          description: 'Which of our consent texts the shopper agreed to: the hash our docs show for its version and language. Send it when your own interface shows them; our SDKs, which show their own text, omit it.'
         cookieChallenge:
           type: string
           description: Challenge returned by prepareCookieSession. Send unchanged within 60 seconds, using the same shop client key and registered Origin, with credentials included so the browser can return the preparation cookie. The challenge is not a session credential.
@@ -2134,7 +2231,8 @@ components:
         sentence:
           type: string
           description: English explanation of this measurement. Use `fit` to provide your own localized text.
-      description: Fit assessment for one size-chart measurement, including garment and shopper measurements and the resulting fit category.
+      description: 'Coming soon: fit assessment for one size-chart measurement, including garment and shopper measurements and the resulting fit category.'
+      x-coming-soon: true
     HealthStatus:
       type: object
       required:
@@ -2250,124 +2348,6 @@ components:
             $ref: '#/components/schemas/BodySummary'
           description: Includes bodies whose height has not been set. Empty when the session has no bodies.
       description: Bodies in the current session.
-    ListingProvenance:
-      type: object
-      required:
-        - productId
-        - sizes
-      properties:
-        productId:
-          type: string
-        templateId:
-          type: string
-          description: The catalog template the library garment sells as. Absent when no library binding sells the product (git-seeded fixtures). With several bound templates, this and the binding, garment and revision fields below are the first template's (by slug); `templates` has each one's.
-        bindingId:
-          type: string
-          description: The catalog binding that sells the library garment in this shop.
-        garmentSlug:
-          type: string
-          description: Library garment slug.
-        revisionNumber:
-          type: integer
-          format: int32
-          description: Number of the promoted library revision (`5` reads `r5`).
-        revisionId:
-          type: string
-        revisionMessage:
-          type: string
-          description: First line of the promoted revision's commit message, at most 120 characters.
-        manifestHash:
-          type: string
-          description: blake3 (hex) of the promoted publication manifest.
-        listingHash:
-          type: string
-          description: Content hash (hex) of the listing the promotion applied.
-        promotedAt:
-          type: string
-          description: RFC 3339.
-        environment:
-          type: string
-          description: Deployment environment that served the listing (`int`, `prod`, `dev`).
-        apiBuild:
-          type: string
-          description: API server build (image tag, a commit) that served the listing.
-        sizes:
-          type: array
-          items:
-            $ref: '#/components/schemas/ListingSizeProvenance'
-          description: Every published size, by rank.
-        templates:
-          type: array
-          items:
-            $ref: '#/components/schemas/ListingTemplateProvenance'
-          description: Every bound template's binding, garment and promoted revision, by template slug. A size belongs to the template its `templateSlug` names. Absent when no library binding sells the product.
-      description: 'Where a listing came from, so a reviewer can check the shop serves exactly what Studio pushed and promoted: the library garment and revision, the publication, and the stored drape per size. Hashes, ids and timestamps only, never who pushed or promoted.'
-      x-internal: true
-    ListingSizeProvenance:
-      type: object
-      required:
-        - sizeSlug
-        - templateSlug
-        - pieceId
-      properties:
-        sizeSlug:
-          type: string
-          description: Storefront size slug (`27-l30`, `s`).
-        templateSlug:
-          type: string
-          description: Style slug of the piece's template.
-        pieceId:
-          type: string
-        manifestHash:
-          type: string
-          description: blake3 (hex) of the publication manifest the piece points at. Equals `ListingProvenance.manifestHash` once the promotion reached every size.
-        realizationId:
-          type: string
-          description: The publication's size (realization) id the piece selects, decimal.
-        bakeHash:
-          type: string
-          description: blake3 (hex) of the stored drape (the publication's executable drape object) this size renders. Absent when the manifest could not be read.
-      description: "One size of a listing's provenance: the catalog piece and the stored drape it renders."
-      x-internal: true
-    ListingTemplateProvenance:
-      type: object
-      required:
-        - templateSlug
-        - templateId
-        - bindingId
-        - garmentSlug
-      properties:
-        templateSlug:
-          type: string
-          description: Style slug of the template (`ListingSizeProvenance.templateSlug`).
-        templateId:
-          type: string
-        bindingId:
-          type: string
-          description: The catalog binding that sells the library garment as this template.
-        garmentSlug:
-          type: string
-          description: Library garment slug.
-        revisionNumber:
-          type: integer
-          format: int32
-          description: Number of the promoted library revision (`5` reads `r5`). Absent before the template's first promotion.
-        revisionId:
-          type: string
-        revisionMessage:
-          type: string
-          description: First line of the promoted revision's commit message, at most 120 characters.
-        manifestHash:
-          type: string
-          description: "blake3 (hex) of the template's promoted publication manifest: what its sizes' `manifestHash` equal once the promotion reached every size."
-        listingHash:
-          type: string
-          description: Content hash (hex) of the listing the promotion applied.
-        promotedAt:
-          type: string
-          description: RFC 3339.
-      description: 'The library binding of one template (style) of a listing: a product with several templates binds each to its own library garment and promotes each on its own.'
-      x-internal: true
     OfrepBulkEvaluationFailure:
       type: object
       required:
@@ -2595,12 +2575,7 @@ components:
           items:
             $ref: '#/components/schemas/ProductVariant'
           description: Every variant that can be tried on.
-        provenance:
-          allOf:
-            - $ref: '#/components/schemas/ListingProvenance'
-          description: Diagnostic metadata for internal tooling.
-          x-internal: true
-      description: 'What the API knows about a product: its variants. Names, prices, photos, labels and ordering stay with your storefront.'
+      description: 'What the API knows about a product: its variants. Names, prices, photos and ordering stay with your storefront.'
     ProductSummary:
       type: object
       required:
@@ -2648,7 +2623,8 @@ components:
           items:
             $ref: '#/components/schemas/SizeRecommendation'
           description: The size-chart entries your shop sells, ranked best first. Empty when no size chart is available. For products with multiple variant axes, each entry describes one published combination.
-      description: Size recommendations for a body and product. Includes the best available size and a ranked breakdown of all size-chart entries.
+      description: 'Coming soon: size recommendations for a body and product. Includes the best available size and a ranked breakdown of all size-chart entries.'
+      x-coming-soon: true
     ServiceUnavailableProblem:
       type: object
       required:
@@ -2679,6 +2655,7 @@ components:
             - ambiguous-session
             - invalid-authorization
             - consent-required
+            - invalid-consent-hash
       allOf:
         - $ref: '#/components/schemas/ProblemDetails'
       description: A session request has missing, malformed, or conflicting input.
@@ -2749,7 +2726,9 @@ components:
         heightCm:
           type: number
           format: float
-          description: Height to set, in centimetres.
+          minimum: 140
+          maximum: 220
+          description: Height to set, in centimetres, from 140 to 220.
           example: 173
         productId:
           type: string
@@ -2758,6 +2737,40 @@ components:
           type: boolean
           description: Return the exact immutable revision written by this request as a 200 response.
       description: Height to apply to the body, with an optional product to prepare for the next try-on.
+    SizeEvaluation:
+      type: object
+      required:
+        - sizes
+      properties:
+        sizes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SizeVerdict'
+          description: Every size your shop sells, smallest first.
+        recommendation:
+          allOf:
+            - $ref: '#/components/schemas/SizeEvaluationRecommendation'
+          description: "**Coming soon:** this will still change, so don't build on it yet. The size that fits the shopper best. Only with `include=recommendation`."
+          x-coming-soon: true
+      description: Every size your shop sells of a product, judged for one body revision.
+    SizeEvaluationRecommendation:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - available
+            - unavailable
+          description: '`unavailable` when the product has no fit data for this body or no size is allowed.'
+        recommended:
+          type: object
+          additionalProperties:
+            type: string
+          description: The best size, one whose verdict is `allowed`. Present when `status` is `available`.
+      description: 'Coming soon: the size that fits the shopper best.'
+      x-coming-soon: true
     SizeRecommendation:
       type: object
       required:
@@ -2798,7 +2811,8 @@ components:
             - too_small
             - too_large
           description: Present when a try-on in this size would be rejected as `too_small` or `too_large`. Use this to mark unavailable try-on sizes before submitting a request.
-      description: One ranked size suggestion from the brand size chart, best first.
+      description: 'Coming soon: one ranked size suggestion from the brand size chart, best first.'
+      x-coming-soon: true
     SizeRecommendationUnavailableProblem:
       type: object
       required:
@@ -2811,6 +2825,30 @@ components:
       allOf:
         - $ref: '#/components/schemas/ProblemDetails'
       description: A size recommendation could not be calculated for this product and body.
+    SizeVerdict:
+      type: object
+      required:
+        - size
+        - verdict
+      properties:
+        size:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'The size in your shop''s ids, one per axis it is sold by, such as `{ size: "M" }` or `{ size: "32", length: "30" }`. Colorway is not part of a size.'
+        verdict:
+          type: string
+          enum:
+            - allowed
+            - too_small
+            - too_large
+          description: '`allowed`: the size can be tried on; only rarely does `createTryOn` still find while rendering that it is too large. `too_small` and `too_large`: `createTryOn` refuses it with `try-on-size-rejected`, so mark the size before the shopper picks it. Missing fit data never refuses a size.'
+        alternative:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'For a refused size: the nearest size in the right direction (larger for `too_small`, smaller for `too_large`) whose verdict in this response is `allowed`, keeping every other axis. Absent when your shop sells none, and for allowed sizes.'
+      description: Whether one size can be tried on, and where to go instead.
     SubjectBand:
       type: object
       required:
@@ -2913,52 +2951,6 @@ components:
       allOf:
         - $ref: '#/components/schemas/ProblemDetails'
       description: The body, product, variant, or try-on is not available in the current session or shop. Resources outside that scope are also reported as not found.
-    TryOnProvenance:
-      type: object
-      required:
-        - bodyId
-        - productId
-        - pieceId
-        - sizeSlug
-        - createdAt
-      properties:
-        bodyId:
-          type: string
-          description: The body the garment was draped on.
-        productId:
-          type: string
-        pieceId:
-          type: string
-          description: The catalog piece (one size of one style) that was rendered.
-        sizeSlug:
-          type: string
-          description: Storefront size slug of that piece (`27-l30`, `s`).
-        manifestHash:
-          type: string
-          description: blake3 (hex) of the publication manifest the piece pointed at when the try-on ran. Absent for pieces without a native publication.
-        realizationId:
-          type: string
-          description: The publication's size (realization) id the piece selects, decimal.
-        bakeHash:
-          type: string
-          description: blake3 (hex) of the stored drape (the publication's executable drape object) the render used.
-        environment:
-          type: string
-          description: Deployment environment that served the try-on (`int`, `prod`, `dev`).
-        apiBuild:
-          type: string
-          description: API server build (image tag, a commit) that ran the try-on.
-        inferenceBuild:
-          type: string
-          description: Inference build (image tag, a commit) that rendered the image, when the renderer reported it.
-        createdAt:
-          type: string
-          description: RFC 3339.
-        resolvedAt:
-          type: string
-          description: RFC 3339.
-      description: Where a try-on came from, so a reviewer can trace the image back to the exact bake and builds that produced it. Hashes and ids only, never who did anything. Not the C2PA manifest (that is in the image).
-      x-internal: true
     TryOnScene:
       type: object
       required:
@@ -3026,11 +3018,6 @@ components:
           items:
             $ref: '#/components/schemas/SubjectBand'
           description: Optional outline of the person in the try-on image, as horizontal bands from top to bottom. Bands without the person are omitted. Place fit annotations in the free space beside these bands so they do not cover the person.
-        provenance:
-          allOf:
-            - $ref: '#/components/schemas/TryOnProvenance'
-          description: Diagnostic metadata for internal tooling.
-          x-internal: true
     UploadHeader:
       type: object
       required:

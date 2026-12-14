@@ -7,16 +7,14 @@
 // calls; UniFFI then gives Swift, Kotlin and the web (WebAssembly) the same client.
 //
 // Mapping, in short:
-// - A model becomes a struct; inherited properties are flattened in, HTTP metadata and
-//   `x-internal` properties are left out. A property whose type is a single string literal is a
-//   constant of the wire format, not a field: it is checked when decoding and written when
-//   encoding.
+// - A model becomes a struct; inherited properties are flattened in, HTTP metadata is
+//   left out. A property whose type is a single string literal is a constant of the wire format,
+//   not a field: it is checked when decoding and written when encoding.
 // - A union of string literals (or an enum) becomes a Rust enum with an `Unknown { value }`
 //   variant, so a client built today keeps decoding values the server adds later.
 // - Error responses become `ApiProblem` variants, one per error model; a response whose status
 //   allows several is matched by the literals each model fixes (`kind`, `reason`).
-// - `x-internal` operations and parameters are skipped, as are the operations of the tags listed
-//   in the `exclude-tags` option.
+// - The operations of the tags listed in the `exclude-tags` option are skipped.
 import {
   createTypeSpecLibrary,
   getDoc,
@@ -32,7 +30,7 @@ import {
   isQueryParam,
   isStatusCode,
 } from "@typespec/http";
-import { getExtensions, getInfo } from "@typespec/openapi";
+import { getInfo } from "@typespec/openapi";
 
 /** @typedef {import("@typespec/compiler").Program} Program */
 /** @typedef {import("@typespec/compiler").Type} Type */
@@ -46,8 +44,6 @@ import { getExtensions, getInfo } from "@typespec/openapi";
 /**
  * @typedef {object} EmitterOptions
  * @property {string} [output-file] File name in the output directory; `generated.rs` by default.
- * @property {string[]} [include-internal-tags] Internal operations used by the example storefront.
- * @property {string[]} [include-internal-fields] Diagnostic response fields kept for SDK tooling.
  * @property {string[]} [exclude-tags] Operations under these tags are not generated.
  * @property {Record<string, string>} [client-headers] Request headers the client fills in itself,
  *   by header name → `RequestContext` field.
@@ -126,8 +122,6 @@ export const $lib = createTypeSpecLibrary({
       properties: {
         "emitter-output-dir": { type: "string", nullable: true },
         "output-file": { type: "string", nullable: true },
-        "include-internal-tags": { type: "array", items: { type: "string" }, nullable: true },
-        "include-internal-fields": { type: "array", items: { type: "string" }, nullable: true },
         "exclude-tags": { type: "array", items: { type: "string" }, nullable: true },
         "client-headers": {
           type: "object",
@@ -324,8 +318,6 @@ function borrowed(type) {
 export async function $onEmit(context) {
   const { program, options } = context;
   const excludeTags = new Set(options["exclude-tags"]);
-  const internalTags = new Set(options["include-internal-tags"]);
-  const internalFields = new Set(options["include-internal-fields"]);
   const clientHeaders = new Map(
     Object.entries(options["client-headers"] ?? {}).map(([k, v]) => [k.toLowerCase(), v]),
   );
@@ -355,8 +347,6 @@ export async function $onEmit(context) {
     throw new Error(`the API version ${apiVersion} is not a YYYY-MM-DD date`);
   }
 
-  /** @param {Type} type */
-  const isInternal = (type) => getExtensions(program, type).get("x-internal") === true;
   /** @param {HttpOperation} op */
   const tagsOf = (op) => [
     ...getTags(program, op.operation),
@@ -425,8 +415,7 @@ export async function $onEmit(context) {
         !isHeader(program, p) &&
         !isStatusCode(program, p) &&
         !isQueryParam(program, p) &&
-        !isPathParam(program, p) &&
-        (!isInternal(p) || internalFields.has(p.name)),
+        !isPathParam(program, p),
     );
   };
 
@@ -719,9 +708,6 @@ ${variants
     /** @type {Header[]} */
     const headers = [];
     for (const p of op.parameters.parameters) {
-      if (isInternal(p.param)) {
-        continue;
-      }
       const field = p.type === "header" ? (clientHeaders.get(p.name.toLowerCase()) ?? null) : null;
       if (field !== null) {
         headers.push({ name: p.name, field, argument: null });
@@ -835,13 +821,7 @@ ${variants
 
   const ops = services.flatMap((service) =>
     service.operations
-      .filter((op) => {
-        const tags = tagsOf(op);
-        return (
-          !tags.some((tag) => excludeTags.has(tag)) &&
-          (!isInternal(op.operation) || tags.some((tag) => internalTags.has(tag)))
-        );
-      })
+      .filter((op) => !tagsOf(op).some((tag) => excludeTags.has(tag)))
       .map((op) => operation(op, service)),
   );
 
@@ -948,7 +928,7 @@ ${variants
     return `${s}        let response = self.send(request).await?;\n        ${op.ident}_response(&response)\n    }\n\n`;
   };
 
-  let out = `// @generated by sdks/api/emitters/rust-client.js from the TypeSpec contract in sdks/api/public.\n// Do not edit: change the contract or the emitter and run \`pnpm --filter @studio-vaai/api generate\`.\n\n`;
+  let out = `// @generated by sdks/api/emitters/rust-client.js from the TypeSpec contract in sdks/api/client.\n// Do not edit: change the contract or the emitter and run \`pnpm --filter @studio-vaai/api generate\`.\n\n`;
   out += `#![allow(clippy::all, clippy::pedantic, unused_imports)]\n\n`;
   out += `use crate::client::ApiClient;\nuse crate::runtime::{self, ApiError, HttpRequest, HttpResponse, RequestContext, WireModel};\n\n`;
   out += `/// The API version (\`YYYY-MM-DD\`) this client was generated from; sent as \`X-Api-Version\`.\npub const API_VERSION: &str = ${rustString(apiVersion)};\n\n`;

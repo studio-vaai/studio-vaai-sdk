@@ -7,7 +7,6 @@ using TypeSpec.OpenAPI;
 @service(#{ title: "studio vaai Analytics API" })
 @OpenAPI.info(#{
   version: "2026-11-20",
-  summary: "Collect cookieless storefront and try-on event counts.",
 })
 @server("https://a.studio-vaai.com", "Analytics")
 @useAuth(NoAuth)
