@@ -128,12 +128,12 @@ namespace StudioVaaiServer {
   model SessionExpiredResponse is ProblemResponse<410, SessionExpiredProblem>;
 
   @error
-  @doc("Too many requests for this secret key. Retry after the number of seconds in `Retry-After`.")
+  @doc("Too many requests for this secret key, or too many without a valid one from this IP address. Retry after the number of seconds in `Retry-After`.")
   model RateLimitedProblem extends ProblemDetails {
     kind: "rate-limited";
   }
 
-  @doc("Too many requests for this secret key.")
+  @doc("Too many requests for this secret key, or too many without a valid one from this IP address.")
   model RateLimitedResponse extends ProblemResponse<429, RateLimitedProblem> {
     @doc("Seconds to wait before retrying.")
     @header("Retry-After")

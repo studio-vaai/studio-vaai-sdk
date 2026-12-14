@@ -119,7 +119,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/HeightCalibrationFailedProblem'
         '429':
-          description: Too many requests for this secret key.
+          description: Too many requests for this secret key, or too many without a valid one from this IP address.
           headers:
             Retry-After:
               required: true
@@ -264,7 +264,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/SecretKeyProblem'
         '429':
-          description: Too many requests for this secret key.
+          description: Too many requests for this secret key, or too many without a valid one from this IP address.
           headers:
             Retry-After:
               required: true
@@ -385,7 +385,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProductNotFoundProblem'
         '429':
-          description: Too many requests for this secret key.
+          description: Too many requests for this secret key, or too many without a valid one from this IP address.
           headers:
             Retry-After:
               required: true
@@ -506,7 +506,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProductNotFoundProblem'
         '429':
-          description: Too many requests for this secret key.
+          description: Too many requests for this secret key, or too many without a valid one from this IP address.
           headers:
             Retry-After:
               required: true
@@ -668,7 +668,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/SessionExpiredProblem'
         '429':
-          description: Too many requests for this secret key.
+          description: Too many requests for this secret key, or too many without a valid one from this IP address.
           headers:
             Retry-After:
               required: true
@@ -772,7 +772,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/SecretKeyProblem'
         '429':
-          description: Too many requests for this secret key.
+          description: Too many requests for this secret key, or too many without a valid one from this IP address.
           headers:
             Retry-After:
               required: true
@@ -912,7 +912,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/SessionExpiredProblem'
         '429':
-          description: Too many requests for this secret key.
+          description: Too many requests for this secret key, or too many without a valid one from this IP address.
           headers:
             Retry-After:
               required: true
@@ -1028,7 +1028,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/SessionNotFoundProblem'
         '429':
-          description: Too many requests for this secret key.
+          description: Too many requests for this secret key, or too many without a valid one from this IP address.
           headers:
             Retry-After:
               required: true
@@ -1186,7 +1186,7 @@ paths:
                   - $ref: '#/components/schemas/BodyUnusableProblem'
                   - $ref: '#/components/schemas/HeightCalibrationFailedProblem'
         '429':
-          description: Too many requests for this secret key.
+          description: Too many requests for this secret key, or too many without a valid one from this IP address.
           headers:
             Retry-After:
               required: true
@@ -1325,7 +1325,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/SessionExpiredProblem'
         '429':
-          description: Too many requests for this secret key.
+          description: Too many requests for this secret key, or too many without a valid one from this IP address.
           headers:
             Retry-After:
               required: true
@@ -1460,7 +1460,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/SessionExpiredProblem'
         '429':
-          description: Too many requests for this secret key.
+          description: Too many requests for this secret key, or too many without a valid one from this IP address.
           headers:
             Retry-After:
               required: true
@@ -1644,7 +1644,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TryOnSizeRejectedProblem'
         '429':
-          description: Too many requests for this secret key.
+          description: Too many requests for this secret key, or too many without a valid one from this IP address.
           headers:
             Retry-After:
               required: true
@@ -1807,7 +1807,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TryOnSizeRejectedProblem'
         '429':
-          description: Too many requests for this secret key.
+          description: Too many requests for this secret key, or too many without a valid one from this IP address.
           headers:
             Retry-After:
               required: true
@@ -2538,7 +2538,7 @@ components:
             - rate-limited
       allOf:
         - $ref: '#/components/schemas/ProblemDetails'
-      description: Too many requests for this secret key. Retry after the number of seconds in `Retry-After`.
+      description: Too many requests for this secret key, or too many without a valid one from this IP address. Retry after the number of seconds in `Retry-After`.
     SecretKeyProblem:
       type: object
       required:
