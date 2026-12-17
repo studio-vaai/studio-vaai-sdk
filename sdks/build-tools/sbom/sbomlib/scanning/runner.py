@@ -360,6 +360,16 @@ def main(argv=None, native=None):
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:
             out.write(summary_text if len(summary_text.encode()) < 900_000 else '\n'.join(summary) + '\nFull findings are in the job log.\n')
+    # Surface the precise fail-closed reasons without exposing raw scanner logs.
+    for row in result['results']:
+        gaps = row.get('coverage', {}).get('unacceptedGaps', [])
+        for gap in gaps[:20]:
+            fields = ('name', 'version', 'id', 'gap', 'reason', 'ref')
+            detail = {key: str(gap[key])[:500] for key in fields if gap.get(key) is not None}
+            print('Unaccepted dependency coverage gap: ' + json.dumps(
+                {'inventory': row['document'], **detail}, sort_keys=True))
+        if len(gaps) > 20:
+            print(f"Additional unaccepted coverage gaps for {row['document']!r}: {len(gaps) - 20}")
     print(details)
     if os.environ.get('GITHUB_ACTIONS') == 'true' and any(
             row.get('activeFindings', 0) or row.get('osvExitCode') == 1 for row in result['results']):
