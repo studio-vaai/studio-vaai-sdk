@@ -3579,6 +3579,1187 @@ impl crate::runtime::WireModel for AnalyticsEventProblem {
     const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[("kind", AnalyticsEventProblemKind::KNOWN)];
 }
 
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct EntrypointShownEventData {
+    #[serde(rename = "product-id")]
+    pub product_id: String,
+    #[serde(rename = "entry")]
+    pub entry: String,
+}
+
+impl crate::runtime::WireModel for EntrypointShownEventData {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+/// The try-on button appears on a product page.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct EntrypointShownEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
+    /// device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "data")]
+    pub data: EntrypointShownEventData,
+}
+
+impl crate::runtime::WireModel for EntrypointShownEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "entrypoint-shown")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
+pub enum ExperimentAssignedEventDataVariant {
+    /// `enabled`
+    Enabled,
+    /// `disabled`
+    Disabled,
+    /// A value this client does not know yet.
+    Unknown { value: String },
+}
+
+impl ExperimentAssignedEventDataVariant {
+    /// The value on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Enabled => "enabled",
+            Self::Disabled => "disabled",
+            Self::Unknown { value } => value,
+        }
+    }
+
+    pub(crate) const KNOWN: &'static [&'static str] = &["enabled", "disabled"];
+
+    pub fn from_wire(value: &str) -> Self {
+        match value {
+            "enabled" => Self::Enabled,
+            "disabled" => Self::Disabled,
+            other => Self::Unknown { value: other.to_owned() },
+        }
+    }
+}
+
+impl serde::Serialize for ExperimentAssignedEventDataVariant {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for ExperimentAssignedEventDataVariant {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = <std::borrow::Cow<'de, str>>::deserialize(deserializer)?;
+        Ok(Self::from_wire(&value))
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct ExperimentAssignedEventData {
+    #[serde(rename = "variant")]
+    pub variant: ExperimentAssignedEventDataVariant,
+}
+
+impl crate::runtime::WireModel for ExperimentAssignedEventData {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("experiment", "try-on-enabled")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[("variant", ExperimentAssignedEventDataVariant::KNOWN)];
+}
+
+/// The shop puts the shopper into an A/B group.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct ExperimentAssignedEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
+    /// device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "data", serialize_with = "runtime::serialize_wire_model")]
+    pub data: ExperimentAssignedEventData,
+}
+
+impl crate::runtime::WireModel for ExperimentAssignedEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "experiment-assigned")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct ViewOpenedEventData {
+    #[serde(rename = "product-id")]
+    pub product_id: String,
+    #[serde(rename = "entry", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub entry: Option<String>,
+}
+
+impl crate::runtime::WireModel for ViewOpenedEventData {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+/// The widget opens. Starts the visit, at 0.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct ViewOpenedEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
+    /// device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub at: Option<i32>,
+    #[serde(rename = "data")]
+    pub data: ViewOpenedEventData,
+}
+
+impl crate::runtime::WireModel for ViewOpenedEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "view-opened")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+/// The screen that was showing.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
+pub enum AnalyticsViewStep {
+    /// `intro`
+    Intro,
+    /// `photo`
+    Photo,
+    /// `height`
+    Height,
+    /// `variant-selection`
+    VariantSelection,
+    /// `try-on`
+    TryOn,
+    /// A value this client does not know yet.
+    Unknown { value: String },
+}
+
+impl AnalyticsViewStep {
+    /// The value on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Intro => "intro",
+            Self::Photo => "photo",
+            Self::Height => "height",
+            Self::VariantSelection => "variant-selection",
+            Self::TryOn => "try-on",
+            Self::Unknown { value } => value,
+        }
+    }
+
+    pub(crate) const KNOWN: &'static [&'static str] = &["intro", "photo", "height", "variant-selection", "try-on"];
+
+    pub fn from_wire(value: &str) -> Self {
+        match value {
+            "intro" => Self::Intro,
+            "photo" => Self::Photo,
+            "height" => Self::Height,
+            "variant-selection" => Self::VariantSelection,
+            "try-on" => Self::TryOn,
+            other => Self::Unknown { value: other.to_owned() },
+        }
+    }
+}
+
+impl serde::Serialize for AnalyticsViewStep {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for AnalyticsViewStep {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = <std::borrow::Cow<'de, str>>::deserialize(deserializer)?;
+        Ok(Self::from_wire(&value))
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct ViewClosedEventData {
+    #[serde(rename = "step")]
+    pub step: AnalyticsViewStep,
+}
+
+impl crate::runtime::WireModel for ViewClosedEventData {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[("step", AnalyticsViewStep::KNOWN)];
+}
+
+/// The widget closes.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct ViewClosedEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
+    /// device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub at: Option<i32>,
+    #[serde(rename = "data")]
+    pub data: ViewClosedEventData,
+}
+
+impl crate::runtime::WireModel for ViewClosedEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "view-closed")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+/// The intro screen appears.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct IntroShownEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
+    /// device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub at: Option<i32>,
+}
+
+impl crate::runtime::WireModel for IntroShownEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "intro-shown")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+/// The shopper gives consent and the session is created.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct ConsentGrantedEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
+    /// device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub at: Option<i32>,
+}
+
+impl crate::runtime::WireModel for ConsentGrantedEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "consent-granted")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+/// `error`: it broke. `timeout`: no answer in time. `unknown-outcome`: the request was sent, but whether it worked is not known.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
+pub enum AnalyticsFailureReason {
+    /// `error`
+    Error,
+    /// `timeout`
+    Timeout,
+    /// `unknown-outcome`
+    UnknownOutcome,
+    /// A value this client does not know yet.
+    Unknown { value: String },
+}
+
+impl AnalyticsFailureReason {
+    /// The value on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Error => "error",
+            Self::Timeout => "timeout",
+            Self::UnknownOutcome => "unknown-outcome",
+            Self::Unknown { value } => value,
+        }
+    }
+
+    pub(crate) const KNOWN: &'static [&'static str] = &["error", "timeout", "unknown-outcome"];
+
+    pub fn from_wire(value: &str) -> Self {
+        match value {
+            "error" => Self::Error,
+            "timeout" => Self::Timeout,
+            "unknown-outcome" => Self::UnknownOutcome,
+            other => Self::Unknown { value: other.to_owned() },
+        }
+    }
+}
+
+impl serde::Serialize for AnalyticsFailureReason {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for AnalyticsFailureReason {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = <std::borrow::Cow<'de, str>>::deserialize(deserializer)?;
+        Ok(Self::from_wire(&value))
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct SessionFailedEventData {
+    #[serde(rename = "reason")]
+    pub reason: AnalyticsFailureReason,
+}
+
+impl crate::runtime::WireModel for SessionFailedEventData {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[("reason", AnalyticsFailureReason::KNOWN)];
+}
+
+/// The session could not be created.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct SessionFailedEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
+    /// device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub at: Option<i32>,
+    #[serde(rename = "data")]
+    pub data: SessionFailedEventData,
+}
+
+impl crate::runtime::WireModel for SessionFailedEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "session-failed")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+/// `camera` or `library`: a photo from the device's photo library.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
+pub enum AnalyticsPhotoSource {
+    /// `camera`
+    Camera,
+    /// `library`
+    Library,
+    /// A value this client does not know yet.
+    Unknown { value: String },
+}
+
+impl AnalyticsPhotoSource {
+    /// The value on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Camera => "camera",
+            Self::Library => "library",
+            Self::Unknown { value } => value,
+        }
+    }
+
+    pub(crate) const KNOWN: &'static [&'static str] = &["camera", "library"];
+
+    pub fn from_wire(value: &str) -> Self {
+        match value {
+            "camera" => Self::Camera,
+            "library" => Self::Library,
+            other => Self::Unknown { value: other.to_owned() },
+        }
+    }
+}
+
+impl serde::Serialize for AnalyticsPhotoSource {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for AnalyticsPhotoSource {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = <std::borrow::Cow<'de, str>>::deserialize(deserializer)?;
+        Ok(Self::from_wire(&value))
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct PhotoSourceOpenedEventData {
+    #[serde(rename = "source")]
+    pub source: AnalyticsPhotoSource,
+}
+
+impl crate::runtime::WireModel for PhotoSourceOpenedEventData {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[("source", AnalyticsPhotoSource::KNOWN)];
+}
+
+/// The shopper chooses the camera or the photo library.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct PhotoSourceOpenedEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
+    /// device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub at: Option<i32>,
+    #[serde(rename = "data")]
+    pub data: PhotoSourceOpenedEventData,
+}
+
+impl crate::runtime::WireModel for PhotoSourceOpenedEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "photo-source-opened")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct PhotoSourceCancelledEventData {
+    #[serde(rename = "source")]
+    pub source: AnalyticsPhotoSource,
+}
+
+impl crate::runtime::WireModel for PhotoSourceCancelledEventData {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[("source", AnalyticsPhotoSource::KNOWN)];
+}
+
+/// The camera or the photo library is left without a photo.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct PhotoSourceCancelledEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
+    /// device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub at: Option<i32>,
+    #[serde(rename = "data")]
+    pub data: PhotoSourceCancelledEventData,
+}
+
+impl crate::runtime::WireModel for PhotoSourceCancelledEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "photo-source-cancelled")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct PhotoSourceFailedEventData {
+    #[serde(rename = "source")]
+    pub source: AnalyticsPhotoSource,
+    #[serde(rename = "reason")]
+    pub reason: AnalyticsFailureReason,
+}
+
+impl crate::runtime::WireModel for PhotoSourceFailedEventData {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[("source", AnalyticsPhotoSource::KNOWN), ("reason", AnalyticsFailureReason::KNOWN)];
+}
+
+/// The camera or the photo library did not work, for example without permission.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct PhotoSourceFailedEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
+    /// device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub at: Option<i32>,
+    #[serde(rename = "data")]
+    pub data: PhotoSourceFailedEventData,
+}
+
+impl crate::runtime::WireModel for PhotoSourceFailedEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "photo-source-failed")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct PhotoAcceptedEventData {
+    #[serde(rename = "source", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub source: Option<AnalyticsPhotoSource>,
+}
+
+impl crate::runtime::WireModel for PhotoAcceptedEventData {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[("source", AnalyticsPhotoSource::KNOWN)];
+}
+
+/// The photo passed our checks.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct PhotoAcceptedEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
+    /// device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub at: Option<i32>,
+    #[serde(rename = "data", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub data: Option<PhotoAcceptedEventData>,
+}
+
+impl crate::runtime::WireModel for PhotoAcceptedEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "photo-accepted")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct PhotoRejectedEventData {
+    #[serde(rename = "source", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub source: Option<AnalyticsPhotoSource>,
+}
+
+impl crate::runtime::WireModel for PhotoRejectedEventData {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[("source", AnalyticsPhotoSource::KNOWN)];
+}
+
+/// The photo did not pass our checks.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct PhotoRejectedEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
+    /// device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub at: Option<i32>,
+    #[serde(rename = "data", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub data: Option<PhotoRejectedEventData>,
+}
+
+impl crate::runtime::WireModel for PhotoRejectedEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "photo-rejected")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct PhotoFailedEventData {
+    #[serde(rename = "reason")]
+    pub reason: AnalyticsFailureReason,
+}
+
+impl crate::runtime::WireModel for PhotoFailedEventData {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[("reason", AnalyticsFailureReason::KNOWN)];
+}
+
+/// The photo check broke. There is no answer about the photo.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct PhotoFailedEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
+    /// device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub at: Option<i32>,
+    #[serde(rename = "data")]
+    pub data: PhotoFailedEventData,
+}
+
+impl crate::runtime::WireModel for PhotoFailedEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "photo-failed")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+/// The height screen appears.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct HeightStepShownEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
+    /// device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub at: Option<i32>,
+}
+
+impl crate::runtime::WireModel for HeightStepShownEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "height-step-shown")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+/// The height was applied. The event never holds the height.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct HeightSetEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
+    /// device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub at: Option<i32>,
+}
+
+impl crate::runtime::WireModel for HeightSetEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "height-set")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct HeightFailedEventData {
+    #[serde(rename = "reason")]
+    pub reason: AnalyticsFailureReason,
+}
+
+impl crate::runtime::WireModel for HeightFailedEventData {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[("reason", AnalyticsFailureReason::KNOWN)];
+}
+
+/// The height could not be saved.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct HeightFailedEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
+    /// device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub at: Option<i32>,
+    #[serde(rename = "data")]
+    pub data: HeightFailedEventData,
+}
+
+impl crate::runtime::WireModel for HeightFailedEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "height-failed")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+/// The screen for size and colour appears.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct VariantSelectionShownEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
+    /// device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub at: Option<i32>,
+}
+
+impl crate::runtime::WireModel for VariantSelectionShownEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "variant-selection-shown")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct SizesEvaluatedEventData {
+    /// The size that fits best, when the evaluation names one.
+    #[serde(rename = "recommended-size", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub recommended_size: Option<String>,
+    /// The sizes our rules refuse to try on. Empty when none is refused.
+    #[serde(rename = "refused-sizes")]
+    pub refused_sizes: Vec<String>,
+    /// `true` when no size can be tried on.
+    #[serde(rename = "no-suitable-size", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub no_suitable_size: Option<bool>,
+}
+
+impl crate::runtime::WireModel for SizesEvaluatedEventData {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+/// The size evaluation arrives. Sizes are the shop's own size values.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct SizesEvaluatedEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
+    /// device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub at: Option<i32>,
+    #[serde(rename = "data")]
+    pub data: SizesEvaluatedEventData,
+}
+
+impl crate::runtime::WireModel for SizesEvaluatedEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "sizes-evaluated")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+/// A variant: its ID with its size, and its length where the product has one.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct AnalyticsVariant {
+    #[serde(rename = "variant-id")]
+    pub variant_id: String,
+    #[serde(rename = "size")]
+    pub size: String,
+    #[serde(rename = "length", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub length: Option<String>,
+}
+
+impl crate::runtime::WireModel for AnalyticsVariant {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+/// The shopper picks another variant.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct VariantChangedEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
+    /// device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub at: Option<i32>,
+    #[serde(rename = "data")]
+    pub data: AnalyticsVariant,
+}
+
+impl crate::runtime::WireModel for VariantChangedEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "variant-changed")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
+pub enum TryOnStartedEventDataOrigin {
+    /// `shopper`
+    Shopper,
+    /// `automatic`
+    Automatic,
+    /// A value this client does not know yet.
+    Unknown { value: String },
+}
+
+impl TryOnStartedEventDataOrigin {
+    /// The value on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Shopper => "shopper",
+            Self::Automatic => "automatic",
+            Self::Unknown { value } => value,
+        }
+    }
+
+    pub(crate) const KNOWN: &'static [&'static str] = &["shopper", "automatic"];
+
+    pub fn from_wire(value: &str) -> Self {
+        match value {
+            "shopper" => Self::Shopper,
+            "automatic" => Self::Automatic,
+            other => Self::Unknown { value: other.to_owned() },
+        }
+    }
+}
+
+impl serde::Serialize for TryOnStartedEventDataOrigin {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for TryOnStartedEventDataOrigin {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = <std::borrow::Cow<'de, str>>::deserialize(deserializer)?;
+        Ok(Self::from_wire(&value))
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct TryOnStartedEventData {
+    #[serde(rename = "variant-id")]
+    pub variant_id: String,
+    #[serde(rename = "size")]
+    pub size: String,
+    #[serde(rename = "length", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub length: Option<String>,
+    #[serde(rename = "origin", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub origin: Option<TryOnStartedEventDataOrigin>,
+}
+
+impl crate::runtime::WireModel for TryOnStartedEventData {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[("origin", TryOnStartedEventDataOrigin::KNOWN)];
+}
+
+/// A new try-on begins. A repeated request does not count.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct TryOnStartedEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
+    /// device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub at: Option<i32>,
+    #[serde(rename = "data")]
+    pub data: TryOnStartedEventData,
+}
+
+impl crate::runtime::WireModel for TryOnStartedEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "try-on-started")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct TryOnRefusedEventData {
+    #[serde(rename = "variant-id")]
+    pub variant_id: String,
+    #[serde(rename = "size")]
+    pub size: String,
+    #[serde(rename = "length", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub length: Option<String>,
+}
+
+impl crate::runtime::WireModel for TryOnRefusedEventData {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("reason", "fit-gate")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+/// Our rules refuse the try-on.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct TryOnRefusedEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
+    /// device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub at: Option<i32>,
+    #[serde(rename = "data", serialize_with = "runtime::serialize_wire_model")]
+    pub data: TryOnRefusedEventData,
+}
+
+impl crate::runtime::WireModel for TryOnRefusedEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "try-on-refused")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct TryOnFailedEventData {
+    #[serde(rename = "variant-id")]
+    pub variant_id: String,
+    #[serde(rename = "size")]
+    pub size: String,
+    #[serde(rename = "length", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub length: Option<String>,
+    #[serde(rename = "reason")]
+    pub reason: AnalyticsFailureReason,
+}
+
+impl crate::runtime::WireModel for TryOnFailedEventData {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[("reason", AnalyticsFailureReason::KNOWN)];
+}
+
+/// The try-on broke. There is no answer about the size.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct TryOnFailedEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
+    /// device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub at: Option<i32>,
+    #[serde(rename = "data")]
+    pub data: TryOnFailedEventData,
+}
+
+impl crate::runtime::WireModel for TryOnFailedEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "try-on-failed")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+/// The shopper sees the finished image.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct TryOnResultShownEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
+    /// device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub at: Option<i32>,
+    #[serde(rename = "data")]
+    pub data: AnalyticsVariant,
+}
+
+impl crate::runtime::WireModel for TryOnResultShownEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "try-on-result-shown")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+/// The cart button in the widget is clicked.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct CartItemAddRequestedEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
+    /// device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub at: Option<i32>,
+    #[serde(rename = "data")]
+    pub data: AnalyticsVariant,
+}
+
+impl crate::runtime::WireModel for CartItemAddRequestedEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "cart-item-add-requested")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+/// A product with its size, and its length where the product has one. A shop's cart or checkout
+/// knows these, not the variant ID. Events that can be sent alone name the product, because no
+/// `view-opened` does.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct AnalyticsProductSize {
+    #[serde(rename = "product-id")]
+    pub product_id: String,
+    #[serde(rename = "size")]
+    pub size: String,
+    #[serde(rename = "length", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub length: Option<String>,
+}
+
+impl crate::runtime::WireModel for AnalyticsProductSize {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+/// The shop's cart confirms the item. Use the visit while its page is still open.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct CartItemAddedEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
+    /// device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub at: Option<i32>,
+    #[serde(rename = "data")]
+    pub data: AnalyticsProductSize,
+}
+
+impl crate::runtime::WireModel for CartItemAddedEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "cart-item-added")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+/// The shop confirms the order. Send one event per ordered product and size. Use the visit while
+/// its page is still open.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct OrderPlacedEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
+    /// device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub at: Option<i32>,
+    #[serde(rename = "data")]
+    pub data: AnalyticsProductSize,
+}
+
+impl crate::runtime::WireModel for OrderPlacedEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "order-placed")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+#[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
+pub enum VisitEvent {
+    EntrypointShownEvent { event: EntrypointShownEvent },
+    ExperimentAssignedEvent { event: ExperimentAssignedEvent },
+    ViewOpenedEvent { event: ViewOpenedEvent },
+    ViewClosedEvent { event: ViewClosedEvent },
+    IntroShownEvent { event: IntroShownEvent },
+    ConsentGrantedEvent { event: ConsentGrantedEvent },
+    SessionFailedEvent { event: SessionFailedEvent },
+    PhotoSourceOpenedEvent { event: PhotoSourceOpenedEvent },
+    PhotoSourceCancelledEvent { event: PhotoSourceCancelledEvent },
+    PhotoSourceFailedEvent { event: PhotoSourceFailedEvent },
+    PhotoAcceptedEvent { event: PhotoAcceptedEvent },
+    PhotoRejectedEvent { event: PhotoRejectedEvent },
+    PhotoFailedEvent { event: PhotoFailedEvent },
+    HeightStepShownEvent { event: HeightStepShownEvent },
+    HeightSetEvent { event: HeightSetEvent },
+    HeightFailedEvent { event: HeightFailedEvent },
+    VariantSelectionShownEvent { event: VariantSelectionShownEvent },
+    SizesEvaluatedEvent { event: SizesEvaluatedEvent },
+    VariantChangedEvent { event: VariantChangedEvent },
+    TryOnStartedEvent { event: TryOnStartedEvent },
+    TryOnRefusedEvent { event: TryOnRefusedEvent },
+    TryOnFailedEvent { event: TryOnFailedEvent },
+    TryOnResultShownEvent { event: TryOnResultShownEvent },
+    CartItemAddRequestedEvent { event: CartItemAddRequestedEvent },
+    CartItemAddedEvent { event: CartItemAddedEvent },
+    OrderPlacedEvent { event: OrderPlacedEvent },
+}
+
+impl serde::Serialize for VisitEvent {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let value = match self {
+            Self::EntrypointShownEvent { event } => runtime::wire_value(event),
+            Self::ExperimentAssignedEvent { event } => runtime::wire_value(event),
+            Self::ViewOpenedEvent { event } => runtime::wire_value(event),
+            Self::ViewClosedEvent { event } => runtime::wire_value(event),
+            Self::IntroShownEvent { event } => runtime::wire_value(event),
+            Self::ConsentGrantedEvent { event } => runtime::wire_value(event),
+            Self::SessionFailedEvent { event } => runtime::wire_value(event),
+            Self::PhotoSourceOpenedEvent { event } => runtime::wire_value(event),
+            Self::PhotoSourceCancelledEvent { event } => runtime::wire_value(event),
+            Self::PhotoSourceFailedEvent { event } => runtime::wire_value(event),
+            Self::PhotoAcceptedEvent { event } => runtime::wire_value(event),
+            Self::PhotoRejectedEvent { event } => runtime::wire_value(event),
+            Self::PhotoFailedEvent { event } => runtime::wire_value(event),
+            Self::HeightStepShownEvent { event } => runtime::wire_value(event),
+            Self::HeightSetEvent { event } => runtime::wire_value(event),
+            Self::HeightFailedEvent { event } => runtime::wire_value(event),
+            Self::VariantSelectionShownEvent { event } => runtime::wire_value(event),
+            Self::SizesEvaluatedEvent { event } => runtime::wire_value(event),
+            Self::VariantChangedEvent { event } => runtime::wire_value(event),
+            Self::TryOnStartedEvent { event } => runtime::wire_value(event),
+            Self::TryOnRefusedEvent { event } => runtime::wire_value(event),
+            Self::TryOnFailedEvent { event } => runtime::wire_value(event),
+            Self::TryOnResultShownEvent { event } => runtime::wire_value(event),
+            Self::CartItemAddRequestedEvent { event } => runtime::wire_value(event),
+            Self::CartItemAddedEvent { event } => runtime::wire_value(event),
+            Self::OrderPlacedEvent { event } => runtime::wire_value(event),
+        }.map_err(serde::ser::Error::custom)?;
+        serde::Serialize::serialize(&value, serializer)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for VisitEvent {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = <serde_json::Value as serde::Deserialize>::deserialize(deserializer)?;
+        match value.get("name").and_then(serde_json::Value::as_str) {
+            Some("entrypoint-shown") => serde_json::from_value(value).map(|event| Self::EntrypointShownEvent { event }).map_err(serde::de::Error::custom),
+            Some("experiment-assigned") => serde_json::from_value(value).map(|event| Self::ExperimentAssignedEvent { event }).map_err(serde::de::Error::custom),
+            Some("view-opened") => serde_json::from_value(value).map(|event| Self::ViewOpenedEvent { event }).map_err(serde::de::Error::custom),
+            Some("view-closed") => serde_json::from_value(value).map(|event| Self::ViewClosedEvent { event }).map_err(serde::de::Error::custom),
+            Some("intro-shown") => serde_json::from_value(value).map(|event| Self::IntroShownEvent { event }).map_err(serde::de::Error::custom),
+            Some("consent-granted") => serde_json::from_value(value).map(|event| Self::ConsentGrantedEvent { event }).map_err(serde::de::Error::custom),
+            Some("session-failed") => serde_json::from_value(value).map(|event| Self::SessionFailedEvent { event }).map_err(serde::de::Error::custom),
+            Some("photo-source-opened") => serde_json::from_value(value).map(|event| Self::PhotoSourceOpenedEvent { event }).map_err(serde::de::Error::custom),
+            Some("photo-source-cancelled") => serde_json::from_value(value).map(|event| Self::PhotoSourceCancelledEvent { event }).map_err(serde::de::Error::custom),
+            Some("photo-source-failed") => serde_json::from_value(value).map(|event| Self::PhotoSourceFailedEvent { event }).map_err(serde::de::Error::custom),
+            Some("photo-accepted") => serde_json::from_value(value).map(|event| Self::PhotoAcceptedEvent { event }).map_err(serde::de::Error::custom),
+            Some("photo-rejected") => serde_json::from_value(value).map(|event| Self::PhotoRejectedEvent { event }).map_err(serde::de::Error::custom),
+            Some("photo-failed") => serde_json::from_value(value).map(|event| Self::PhotoFailedEvent { event }).map_err(serde::de::Error::custom),
+            Some("height-step-shown") => serde_json::from_value(value).map(|event| Self::HeightStepShownEvent { event }).map_err(serde::de::Error::custom),
+            Some("height-set") => serde_json::from_value(value).map(|event| Self::HeightSetEvent { event }).map_err(serde::de::Error::custom),
+            Some("height-failed") => serde_json::from_value(value).map(|event| Self::HeightFailedEvent { event }).map_err(serde::de::Error::custom),
+            Some("variant-selection-shown") => serde_json::from_value(value).map(|event| Self::VariantSelectionShownEvent { event }).map_err(serde::de::Error::custom),
+            Some("sizes-evaluated") => serde_json::from_value(value).map(|event| Self::SizesEvaluatedEvent { event }).map_err(serde::de::Error::custom),
+            Some("variant-changed") => serde_json::from_value(value).map(|event| Self::VariantChangedEvent { event }).map_err(serde::de::Error::custom),
+            Some("try-on-started") => serde_json::from_value(value).map(|event| Self::TryOnStartedEvent { event }).map_err(serde::de::Error::custom),
+            Some("try-on-refused") => serde_json::from_value(value).map(|event| Self::TryOnRefusedEvent { event }).map_err(serde::de::Error::custom),
+            Some("try-on-failed") => serde_json::from_value(value).map(|event| Self::TryOnFailedEvent { event }).map_err(serde::de::Error::custom),
+            Some("try-on-result-shown") => serde_json::from_value(value).map(|event| Self::TryOnResultShownEvent { event }).map_err(serde::de::Error::custom),
+            Some("cart-item-add-requested") => serde_json::from_value(value).map(|event| Self::CartItemAddRequestedEvent { event }).map_err(serde::de::Error::custom),
+            Some("cart-item-added") => serde_json::from_value(value).map(|event| Self::CartItemAddedEvent { event }).map_err(serde::de::Error::custom),
+            Some("order-placed") => serde_json::from_value(value).map(|event| Self::OrderPlacedEvent { event }).map_err(serde::de::Error::custom),
+            _ => Err(serde::de::Error::custom("unknown event name")),
+        }
+    }
+}
+
+/// A visit: every event of one opening of the widget, with the visit's `id` and `age`. Or events
+/// that belong to no visit, without `id` and `age`.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct VisitMessage {
+    /// UUID v4 created when the widget opens and kept in memory only. Send every message of the
+    /// visit with it. A new opening gets a new `id`. Never put it in a cookie or browser storage,
+    /// and never send it to the try-on API.
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub id: Option<String>,
+    /// Whole seconds since the visit started, when this message is sent. Required with `id`, at
+    /// least the highest `at`. A visit older than four hours is no longer sent.
+    #[serde(rename = "age", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub age: Option<i32>,
+    /// With `id`: every event of the visit so far, in the order they happened, starting with
+    /// `view-opened` at 0, each with `at`. Every message sends the whole visit again; each event
+    /// counts once, by its own `id`. No event `id` appears twice in one message.
+    ///
+    /// A message holds at most 256 events and 64 KiB. 64 KiB is the most a browser sends in a
+    /// request made while the page closes (`keepalive`), so a larger message would never arrive.
+    /// The page stops adding events to a visit when either limit is reached, with one exception: a
+    /// full visit still takes its `view-closed`. The page keeps room for it within both limits.
+    ///
+    /// Without `id`: events without `at`, only `entrypoint-shown`, `experiment-assigned`,
+    /// `cart-item-added` and `order-placed`.
+    #[serde(rename = "events")]
+    pub events: Vec<VisitEvent>,
+}
+
+impl crate::runtime::WireModel for VisitMessage {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
 /// Error body for failed requests (`application/problem+json`).
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
@@ -4215,6 +5396,33 @@ pub fn send_analytics_event_response(response: &HttpResponse) -> Result<(), ApiE
     }
 }
 
+/// Builds the `sendVisit` request (`POST /events`).
+pub fn send_visit_request(context: &RequestContext, body: &VisitMessage) -> Result<HttpRequest, ApiError> {
+    let path = "/events".to_owned();
+    let query: Vec<(&str, String)> = Vec::new();
+    let mut request = context.request("POST", &path, &query);
+    request.header("X-Client-Api-Key", context.client_api_key.clone());
+    request.header("X-Api-Version", context.api_version.clone());
+    request.headers.retain(|header| header.name != "X-Client-Version");
+    request.json_body(body)?;
+    Ok(request)
+}
+
+/// Reads the `sendVisit` response.
+pub fn send_visit_response(response: &HttpResponse) -> Result<(), ApiError> {
+    match response.status {
+        204 => Ok(()),
+        400 => Err(runtime::decode_problem(response, &[runtime::candidate::<AnalyticsEventProblem>(|problem| ApiProblem::AnalyticsEventProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        401 => Err(runtime::decode_problem(response, &[runtime::candidate::<AnalyticsEventProblem>(|problem| ApiProblem::AnalyticsEventProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        403 => Err(runtime::decode_problem(response, &[runtime::candidate::<AnalyticsEventProblem>(|problem| ApiProblem::AnalyticsEventProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        413 => Err(runtime::decode_problem(response, &[runtime::candidate::<AnalyticsEventProblem>(|problem| ApiProblem::AnalyticsEventProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        415 => Err(runtime::decode_problem(response, &[runtime::candidate::<AnalyticsEventProblem>(|problem| ApiProblem::AnalyticsEventProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        502 => Err(runtime::decode_problem(response, &[runtime::candidate::<AnalyticsEventProblem>(|problem| ApiProblem::AnalyticsEventProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        503 => Err(runtime::decode_problem(response, &[runtime::candidate::<AnalyticsEventProblem>(|problem| ApiProblem::AnalyticsEventProblem { problem })], |problem: ProblemDetails| ApiProblem::Other { problem })),
+        _ => Err(runtime::unexpected_status(response, |problem: ProblemDetails| ApiProblem::Other { problem })),
+    }
+}
+
 #[cfg_attr(feature = "uniffi", uniffi::export)]
 impl ApiClient {
     /// Returns 200 when the API accepts requests and 503 when it doesn't. Needs no API key.
@@ -4358,5 +5566,18 @@ impl ApiClient {
         let request = send_analytics_event_request(&self.context(), &body)?;
         let response = self.send(request).await?;
         send_analytics_event_response(&response)
+    }
+
+    /// Send the events of one opening of the try-on widget as one visit, with the same
+    /// X-Client-Api-Key used by the business API. Send the message when the widget closes and
+    /// whenever the page is hidden, each time with all events so far. Each event counts once, by
+    /// its own `id`. Send events that belong to no visit without the visit's `id`.
+    ///
+    /// Omit shopper credentials, cookies and browser context. A message that holds an unknown
+    /// event or field is refused as a whole.
+    pub async fn send_visit(&self, body: VisitMessage) -> Result<(), ApiError> {
+        let request = send_visit_request(&self.context(), &body)?;
+        let response = self.send(request).await?;
+        send_visit_response(&response)
     }
 }

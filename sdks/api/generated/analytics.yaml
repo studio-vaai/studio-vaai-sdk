@@ -5,6 +5,83 @@ info:
 tags:
   - name: analytics
 paths:
+  /events:
+    post:
+      operationId: sendVisit
+      summary: Send a visit
+      description: |-
+        Send the events of one opening of the try-on widget as one visit, with the same
+        X-Client-Api-Key used by the business API. Send the message when the widget closes and
+        whenever the page is hidden, each time with all events so far. Each event counts once, by
+        its own `id`. Send events that belong to no visit without the visit's `id`.
+
+        Omit shopper credentials, cookies and browser context. A message that holds an unknown
+        event or field is refused as a whole.
+      parameters:
+        - name: X-Client-Api-Key
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: X-Api-Version
+          in: header
+          required: false
+          description: The client API version your integration was built against.
+          schema:
+            type: string
+      responses:
+        '204':
+          description: 'There is no content to send for this request, but the headers may be useful. '
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsEventProblem'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsEventProblem'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsEventProblem'
+        '413':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsEventProblem'
+        '415':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsEventProblem'
+        '502':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsEventProblem'
+        '503':
+          description: Service unavailable.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsEventProblem'
+      tags:
+        - analytics
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VisitMessage'
   /v2/events:
     post:
       operationId: sendAnalyticsEvent
@@ -112,6 +189,19 @@ components:
         - $ref: '#/components/schemas/OrderPlaced'
         - $ref: '#/components/schemas/ExperimentAssigned'
       description: An event occurrence, with only its declared data fields.
+    AnalyticsEventId:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+      description: The event's own ID.
     AnalyticsEventProblem:
       type: object
       required:
@@ -143,6 +233,13 @@ components:
           description: UUID v4 generated for this occurrence only. Reuse only when repeating the same request.
         event:
           $ref: '#/components/schemas/AnalyticsEvent'
+    AnalyticsFailureReason:
+      type: string
+      enum:
+        - error
+        - timeout
+        - unknown-outcome
+      description: '`error`: it broke. `timeout`: no answer in time. `unknown-outcome`: the request was sent, but whether it worked is not known.'
     AnalyticsImageSource:
       type: string
       enum:
@@ -155,6 +252,12 @@ components:
       minLength: 1
       maxLength: 64
       pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]*$
+    AnalyticsPhotoSource:
+      type: string
+      enum:
+        - camera
+        - library
+      description: "`camera` or `library`: a photo from the device's photo library."
     AnalyticsProductData:
       type: object
       required:
@@ -164,6 +267,36 @@ components:
           allOf:
             - $ref: '#/components/schemas/CatalogKey'
           description: Catalog product associated with this event.
+    AnalyticsProductSize:
+      type: object
+      required:
+        - product-id
+        - size
+      properties:
+        product-id:
+          $ref: '#/components/schemas/CatalogKey'
+        size:
+          $ref: '#/components/schemas/AnalyticsSizeValue'
+        length:
+          $ref: '#/components/schemas/AnalyticsSizeValue'
+      description: |-
+        A product with its size, and its length where the product has one. A shop's cart or checkout
+        knows these, not the variant ID. Events that can be sent alone name the product, because no
+        `view-opened` does.
+    AnalyticsRefusalReason:
+      type: string
+      enum:
+        - fit-gate
+      description: The rule that refused a try-on. Today there is one, the fit gate.
+    AnalyticsSizeValue:
+      type: string
+      minLength: 1
+      maxLength: 64
+      pattern: ^[^\u0000-\u001F\u007F-\u009F]+$
+      description: |-
+        The shop's own value for a size or a length, as the shop writes it, such as `M`, `36/38` or
+        `One Size`. Text of 1 to 64 characters, without control characters such as line breaks or
+        tabs.
     AnalyticsStep:
       type: string
       enum:
@@ -175,6 +308,19 @@ components:
         - height
         - variant-selection
         - try-on
+    AnalyticsVariant:
+      type: object
+      required:
+        - variant-id
+        - size
+      properties:
+        variant-id:
+          $ref: '#/components/schemas/CatalogKey'
+        size:
+          $ref: '#/components/schemas/AnalyticsSizeValue'
+        length:
+          $ref: '#/components/schemas/AnalyticsSizeValue'
+      description: 'A variant: its ID with its size, and its length where the product has one.'
     AnalyticsVariantData:
       type: object
       required:
@@ -198,11 +344,57 @@ components:
           $ref: '#/components/schemas/CatalogKey'
         variant-length:
           $ref: '#/components/schemas/CatalogKey'
+    AnalyticsViewStep:
+      type: string
+      enum:
+        - intro
+        - photo
+        - height
+        - variant-selection
+        - try-on
+      description: The screen that was showing.
+    AnalyticsVisitSeconds:
+      type: integer
+      format: int32
+      minimum: 0
+      maximum: 14400
+      description: Whole seconds since the visit started, at most four hours.
+    AnalyticsVisitTime:
+      type: object
+      properties:
+        at:
+          $ref: '#/components/schemas/AnalyticsVisitSeconds'
+      description: Seconds since the visit started. Required in a visit, absent in an event sent alone.
     CappedCount:
       type: integer
       format: int32
       minimum: 0
       maximum: 32
+    CartItemAddRequestedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - cart-item-add-requested
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+        at:
+          $ref: '#/components/schemas/AnalyticsVisitSeconds'
+        data:
+          $ref: '#/components/schemas/AnalyticsVariant'
+      description: The cart button in the widget is clicked.
+      x-event-placement: visit
+      x-event-group: Cart and order
     CartItemAdded:
       type: object
       required:
@@ -217,6 +409,31 @@ components:
           $ref: '#/components/schemas/AnalyticsVariantData'
       description: The host reports a successful cart addition.
       x-event-group: Commerce
+    CartItemAddedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - cart-item-added
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+        at:
+          $ref: '#/components/schemas/AnalyticsVisitSeconds'
+        data:
+          $ref: '#/components/schemas/AnalyticsProductSize'
+      description: The shop's cart confirms the item. Use the visit while its page is still open.
+      x-event-placement: either
+      x-event-group: Cart and order
     CartRequested:
       type: object
       required:
@@ -250,6 +467,28 @@ components:
           $ref: '#/components/schemas/AnalyticsProductData'
       description: The widget acknowledges the photo and body processing consent action.
       x-event-group: Setup
+    ConsentGrantedEvent:
+      type: object
+      required:
+        - name
+        - id
+      properties:
+        name:
+          type: string
+          enum:
+            - consent-granted
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+        at:
+          $ref: '#/components/schemas/AnalyticsVisitSeconds'
+      description: The shopper gives consent and the session is created.
+      x-event-placement: visit
+      x-event-group: Intro and session
     EntrypointClicked:
       type: object
       required:
@@ -297,6 +536,37 @@ components:
             - product-id
             - entry
       description: A try-on entry point becomes visible.
+      x-event-group: Storefront
+    EntrypointShownEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - entrypoint-shown
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+        data:
+          type: object
+          properties:
+            product-id:
+              $ref: '#/components/schemas/CatalogKey'
+            entry:
+              $ref: '#/components/schemas/AnalyticsLabel'
+          required:
+            - product-id
+            - entry
+      description: The try-on button appears on a product page.
+      x-event-placement: alone
       x-event-group: Storefront
     ExperienceOperationFailed:
       type: object
@@ -439,6 +709,42 @@ components:
             - variant
       description: An eligible rollout decision is observed.
       x-event-group: Rollout
+    ExperimentAssignedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - experiment-assigned
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+        data:
+          type: object
+          properties:
+            experiment:
+              type: string
+              enum:
+                - try-on-enabled
+            variant:
+              type: string
+              enum:
+                - enabled
+                - disabled
+          required:
+            - experiment
+            - variant
+      description: The shop puts the shopper into an A/B group.
+      x-event-placement: alone
+      x-event-group: Storefront
     GatedSizeSelected:
       type: object
       required:
@@ -467,6 +773,58 @@ components:
           $ref: '#/components/schemas/AnalyticsProductData'
       description: The widget acknowledges a height confirmation.
       x-event-group: Setup
+    HeightFailedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - height-failed
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+        at:
+          $ref: '#/components/schemas/AnalyticsVisitSeconds'
+        data:
+          type: object
+          properties:
+            reason:
+              $ref: '#/components/schemas/AnalyticsFailureReason'
+          required:
+            - reason
+      description: The height could not be saved.
+      x-event-placement: visit
+      x-event-group: Height
+    HeightSetEvent:
+      type: object
+      required:
+        - name
+        - id
+      properties:
+        name:
+          type: string
+          enum:
+            - height-set
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+        at:
+          $ref: '#/components/schemas/AnalyticsVisitSeconds'
+      description: The height was applied. The event never holds the height.
+      x-event-placement: visit
+      x-event-group: Height
     HeightStepOpened:
       type: object
       required:
@@ -491,6 +849,28 @@ components:
             - source
       description: The widget opens the height step.
       x-event-group: Setup
+    HeightStepShownEvent:
+      type: object
+      required:
+        - name
+        - id
+      properties:
+        name:
+          type: string
+          enum:
+            - height-step-shown
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+        at:
+          $ref: '#/components/schemas/AnalyticsVisitSeconds'
+      description: The height screen appears.
+      x-event-placement: visit
+      x-event-group: Height
     ImageRecordAborted:
       type: object
       required:
@@ -639,6 +1019,28 @@ components:
             - source
       description: The introduction opens.
       x-event-group: Setup
+    IntroShownEvent:
+      type: object
+      required:
+        - name
+        - id
+      properties:
+        name:
+          type: string
+          enum:
+            - intro-shown
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+        at:
+          $ref: '#/components/schemas/AnalyticsVisitSeconds'
+      description: The intro screen appears.
+      x-event-placement: visit
+      x-event-group: Intro and session
     OrderPlaced:
       type: object
       required:
@@ -653,6 +1055,90 @@ components:
           $ref: '#/components/schemas/AnalyticsVariantData'
       description: The host reports one purchased variant.
       x-event-group: Commerce
+    OrderPlacedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - order-placed
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+        at:
+          $ref: '#/components/schemas/AnalyticsVisitSeconds'
+        data:
+          $ref: '#/components/schemas/AnalyticsProductSize'
+      description: |-
+        The shop confirms the order. Send one event per ordered product and size. Use the visit while
+        its page is still open.
+      x-event-placement: either
+      x-event-group: Cart and order
+    PhotoAcceptedEvent:
+      type: object
+      required:
+        - name
+        - id
+      properties:
+        name:
+          type: string
+          enum:
+            - photo-accepted
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+        at:
+          $ref: '#/components/schemas/AnalyticsVisitSeconds'
+        data:
+          type: object
+          properties:
+            source:
+              $ref: '#/components/schemas/AnalyticsPhotoSource'
+      description: The photo passed our checks.
+      x-event-placement: visit
+      x-event-group: Photo
+    PhotoFailedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - photo-failed
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+        at:
+          $ref: '#/components/schemas/AnalyticsVisitSeconds'
+        data:
+          type: object
+          properties:
+            reason:
+              $ref: '#/components/schemas/AnalyticsFailureReason'
+          required:
+            - reason
+      description: The photo check broke. There is no answer about the photo.
+      x-event-placement: visit
+      x-event-group: Photo
     PhotoRejected:
       type: object
       required:
@@ -680,6 +1166,156 @@ components:
             - method
       description: Photo processing rejects the photo.
       x-event-group: Setup
+    PhotoRejectedEvent:
+      type: object
+      required:
+        - name
+        - id
+      properties:
+        name:
+          type: string
+          enum:
+            - photo-rejected
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+        at:
+          $ref: '#/components/schemas/AnalyticsVisitSeconds'
+        data:
+          type: object
+          properties:
+            source:
+              $ref: '#/components/schemas/AnalyticsPhotoSource'
+      description: The photo did not pass our checks.
+      x-event-placement: visit
+      x-event-group: Photo
+    PhotoSourceCancelledEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - photo-source-cancelled
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+        at:
+          $ref: '#/components/schemas/AnalyticsVisitSeconds'
+        data:
+          type: object
+          properties:
+            source:
+              $ref: '#/components/schemas/AnalyticsPhotoSource'
+          required:
+            - source
+      description: The camera or the photo library is left without a photo.
+      x-event-placement: visit
+      x-event-group: Photo
+    PhotoSourceFailedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - photo-source-failed
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+        at:
+          $ref: '#/components/schemas/AnalyticsVisitSeconds'
+        data:
+          type: object
+          properties:
+            source:
+              $ref: '#/components/schemas/AnalyticsPhotoSource'
+            reason:
+              $ref: '#/components/schemas/AnalyticsFailureReason'
+          required:
+            - source
+            - reason
+      description: The camera or the photo library did not work, for example without permission.
+      x-event-placement: visit
+      x-event-group: Photo
+    PhotoSourceOpenedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - photo-source-opened
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+        at:
+          $ref: '#/components/schemas/AnalyticsVisitSeconds'
+        data:
+          type: object
+          properties:
+            source:
+              $ref: '#/components/schemas/AnalyticsPhotoSource'
+          required:
+            - source
+      description: The shopper chooses the camera or the photo library.
+      x-event-placement: visit
+      x-event-group: Photo
+    SessionFailedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - session-failed
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+        at:
+          $ref: '#/components/schemas/AnalyticsVisitSeconds'
+        data:
+          type: object
+          properties:
+            reason:
+              $ref: '#/components/schemas/AnalyticsFailureReason'
+          required:
+            - reason
+      description: The session could not be created.
+      x-event-placement: visit
+      x-event-group: Intro and session
     SizeCompared:
       type: object
       required:
@@ -714,6 +1350,85 @@ components:
             - product-id
             - measure
       description: One distinct recommended and presented size pair in an open product experience, or a confirmed cart addition. Axis values are shop catalog identifiers. Omitted axes remain unobserved.
+      x-event-group: Try-on
+    SizesEvaluatedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - sizes-evaluated
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+        at:
+          $ref: '#/components/schemas/AnalyticsVisitSeconds'
+        data:
+          type: object
+          properties:
+            recommended-size:
+              allOf:
+                - $ref: '#/components/schemas/AnalyticsSizeValue'
+              description: The size that fits best, when the evaluation names one.
+            refused-sizes:
+              type: array
+              items:
+                $ref: '#/components/schemas/AnalyticsSizeValue'
+              maxItems: 64
+              description: The sizes our rules refuse to try on. Empty when none is refused.
+            no-suitable-size:
+              type: boolean
+              description: '`true` when no size can be tried on.'
+          required:
+            - refused-sizes
+      description: The size evaluation arrives. Sizes are the shop's own size values.
+      x-event-placement: visit
+      x-event-group: Selection and sizes
+    TryOnFailedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - try-on-failed
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+        at:
+          $ref: '#/components/schemas/AnalyticsVisitSeconds'
+        data:
+          type: object
+          properties:
+            variant-id:
+              $ref: '#/components/schemas/CatalogKey'
+            size:
+              $ref: '#/components/schemas/AnalyticsSizeValue'
+            length:
+              $ref: '#/components/schemas/AnalyticsSizeValue'
+            reason:
+              $ref: '#/components/schemas/AnalyticsFailureReason'
+          required:
+            - variant-id
+            - size
+            - reason
+      description: The try-on broke. There is no answer about the size.
+      x-event-placement: visit
       x-event-group: Try-on
     TryOnInitiated:
       type: object
@@ -769,6 +1484,109 @@ components:
           $ref: '#/components/schemas/AnalyticsVariantData'
       description: A distinct try-on result is shown in the widget.
       x-event-group: Try-on
+    TryOnRefusedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - try-on-refused
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+        at:
+          $ref: '#/components/schemas/AnalyticsVisitSeconds'
+        data:
+          type: object
+          properties:
+            variant-id:
+              $ref: '#/components/schemas/CatalogKey'
+            size:
+              $ref: '#/components/schemas/AnalyticsSizeValue'
+            length:
+              $ref: '#/components/schemas/AnalyticsSizeValue'
+            reason:
+              $ref: '#/components/schemas/AnalyticsRefusalReason'
+          required:
+            - variant-id
+            - size
+            - reason
+      description: Our rules refuse the try-on.
+      x-event-placement: visit
+      x-event-group: Try-on
+    TryOnResultShownEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - try-on-result-shown
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+        at:
+          $ref: '#/components/schemas/AnalyticsVisitSeconds'
+        data:
+          $ref: '#/components/schemas/AnalyticsVariant'
+      description: The shopper sees the finished image.
+      x-event-placement: visit
+      x-event-group: Try-on
+    TryOnStartedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - try-on-started
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+        at:
+          $ref: '#/components/schemas/AnalyticsVisitSeconds'
+        data:
+          type: object
+          properties:
+            variant-id:
+              $ref: '#/components/schemas/CatalogKey'
+            size:
+              $ref: '#/components/schemas/AnalyticsSizeValue'
+            length:
+              $ref: '#/components/schemas/AnalyticsSizeValue'
+            origin:
+              type: string
+              enum:
+                - shopper
+                - automatic
+          required:
+            - variant-id
+            - size
+      description: A new try-on begins. A repeated request does not count.
+      x-event-placement: visit
+      x-event-group: Try-on
     VariantChanged:
       type: object
       required:
@@ -783,6 +1601,31 @@ components:
           $ref: '#/components/schemas/AnalyticsVariantData'
       description: The selection changes to a different variant.
       x-event-group: Try-on
+    VariantChangedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - variant-changed
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+        at:
+          $ref: '#/components/schemas/AnalyticsVisitSeconds'
+        data:
+          $ref: '#/components/schemas/AnalyticsVariant'
+      description: The shopper picks another variant.
+      x-event-placement: visit
+      x-event-group: Selection and sizes
     VariantSelectionInitiated:
       type: object
       required:
@@ -812,6 +1655,28 @@ components:
             - source
       description: The variant selection screen opens.
       x-event-group: Try-on
+    VariantSelectionShownEvent:
+      type: object
+      required:
+        - name
+        - id
+      properties:
+        name:
+          type: string
+          enum:
+            - variant-selection-shown
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+        at:
+          $ref: '#/components/schemas/AnalyticsVisitSeconds'
+      description: The screen for size and colour appears.
+      x-event-placement: visit
+      x-event-group: Selection and sizes
     ViewClosed:
       type: object
       required:
@@ -838,6 +1703,136 @@ components:
             - current-step
       description: An open widget closes.
       x-event-group: Try-on
+    ViewClosedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - view-closed
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+        at:
+          $ref: '#/components/schemas/AnalyticsVisitSeconds'
+        data:
+          type: object
+          properties:
+            step:
+              $ref: '#/components/schemas/AnalyticsViewStep'
+          required:
+            - step
+      description: The widget closes.
+      x-event-placement: visit
+      x-event-group: Storefront
+    ViewOpenedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - view-opened
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`, so the event counts once. Never store it on the
+            device.
+        at:
+          $ref: '#/components/schemas/AnalyticsVisitSeconds'
+        data:
+          type: object
+          properties:
+            product-id:
+              $ref: '#/components/schemas/CatalogKey'
+            entry:
+              $ref: '#/components/schemas/AnalyticsLabel'
+          required:
+            - product-id
+      description: The widget opens. Starts the visit, at 0.
+      x-event-placement: visit
+      x-event-group: Storefront
+    VisitEvent:
+      anyOf:
+        - $ref: '#/components/schemas/EntrypointShownEvent'
+        - $ref: '#/components/schemas/ExperimentAssignedEvent'
+        - $ref: '#/components/schemas/ViewOpenedEvent'
+        - $ref: '#/components/schemas/ViewClosedEvent'
+        - $ref: '#/components/schemas/IntroShownEvent'
+        - $ref: '#/components/schemas/ConsentGrantedEvent'
+        - $ref: '#/components/schemas/SessionFailedEvent'
+        - $ref: '#/components/schemas/PhotoSourceOpenedEvent'
+        - $ref: '#/components/schemas/PhotoSourceCancelledEvent'
+        - $ref: '#/components/schemas/PhotoSourceFailedEvent'
+        - $ref: '#/components/schemas/PhotoAcceptedEvent'
+        - $ref: '#/components/schemas/PhotoRejectedEvent'
+        - $ref: '#/components/schemas/PhotoFailedEvent'
+        - $ref: '#/components/schemas/HeightStepShownEvent'
+        - $ref: '#/components/schemas/HeightSetEvent'
+        - $ref: '#/components/schemas/HeightFailedEvent'
+        - $ref: '#/components/schemas/VariantSelectionShownEvent'
+        - $ref: '#/components/schemas/SizesEvaluatedEvent'
+        - $ref: '#/components/schemas/VariantChangedEvent'
+        - $ref: '#/components/schemas/TryOnStartedEvent'
+        - $ref: '#/components/schemas/TryOnRefusedEvent'
+        - $ref: '#/components/schemas/TryOnFailedEvent'
+        - $ref: '#/components/schemas/TryOnResultShownEvent'
+        - $ref: '#/components/schemas/CartItemAddRequestedEvent'
+        - $ref: '#/components/schemas/CartItemAddedEvent'
+        - $ref: '#/components/schemas/OrderPlacedEvent'
+      description: One event of a visit, or one event sent alone.
+    VisitMessage:
+      type: object
+      required:
+        - events
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created when the widget opens and kept in memory only. Send every message of the
+            visit with it. A new opening gets a new `id`. Never put it in a cookie or browser storage,
+            and never send it to the try-on API.
+        age:
+          allOf:
+            - $ref: '#/components/schemas/AnalyticsVisitSeconds'
+          description: |-
+            Whole seconds since the visit started, when this message is sent. Required with `id`, at
+            least the highest `at`. A visit older than four hours is no longer sent.
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/VisitEvent'
+          minItems: 1
+          maxItems: 256
+          description: |-
+            With `id`: every event of the visit so far, in the order they happened, starting with
+            `view-opened` at 0, each with `at`. Every message sends the whole visit again; each event
+            counts once, by its own `id`. No event `id` appears twice in one message.
+
+            A message holds at most 256 events and 64 KiB. 64 KiB is the most a browser sends in a
+            request made while the page closes (`keepalive`), so a larger message would never arrive.
+            The page stops adding events to a visit when either limit is reached, with one exception: a
+            full visit still takes its `view-closed`. The page keeps room for it within both limits.
+
+            Without `id`: events without `at`, only `entrypoint-shown`, `experiment-assigned`,
+            `cart-item-added` and `order-placed`.
+      description: |-
+        A visit: every event of one opening of the widget, with the visit's `id` and `age`. Or events
+        that belong to no visit, without `id` and `age`.
     WidgetOpened:
       type: object
       required:
