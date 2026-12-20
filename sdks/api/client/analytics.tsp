@@ -1,8 +1,10 @@
 import "@typespec/http";
 import "@typespec/openapi";
+import "../analytics/events.tsp";
 
 using TypeSpec.Http;
 using TypeSpec.OpenAPI;
+using StudioVaaiAnalyticsEvents;
 
 @service(#{ title: "studio vaai Analytics API" })
 @OpenAPI.info(#{
@@ -18,7 +20,6 @@ namespace StudioVaaiAnalytics {
 
   union AnalyticsImageSource { "intro", "variant-selection", "image-rejection", "height" }
 
-  @minLength(1) @maxLength(64) @pattern("^[A-Za-z0-9][A-Za-z0-9_.:-]*$") scalar CatalogKey extends string;
   @minLength(1) @maxLength(64) @pattern("^[A-Za-z0-9][A-Za-z0-9_.:-]*$") scalar AnalyticsLabel extends string;
   @minValue(0) @maxValue(32) scalar CappedCount extends int32;
 
@@ -287,322 +288,43 @@ namespace StudioVaaiAnalytics {
   /** Whole seconds since the visit started, at most four hours. */
   @minValue(0) @maxValue(14400) scalar AnalyticsVisitSeconds extends int32;
 
-  /**
-   * A value the shop writes itself: a product ID, an entry point's label, a size or a length,
-   * such as `shirt-1`, `product page`, `M`, `36/38` or `One Size`. Text of 1 to 64 characters,
-   * without control characters such as line breaks or tabs.
-   */
-  @minLength(1) @maxLength(64) @pattern("^[^\\u0000-\\u001F\\u007F-\\u009F]+$")
-  scalar AnalyticsShopValue extends string;
-
-  /** `camera` or `library`: a photo from the device's photo library. */
-  union AnalyticsPhotoSource { "camera", "library" }
-
-  /** `error`: it broke. `timeout`: no answer in time. `unknown-outcome`: the request was sent, but whether it worked is not known. */
-  union AnalyticsFailureReason { "error", "timeout", "unknown-outcome" }
-
-  /** The rule that refused a try-on. Today there is one, the fit gate. */
-  union AnalyticsRefusalReason { "fit-gate" }
-
-  /** The screen that was showing. */
-  union AnalyticsViewStep { "intro", "photo", "height", "variant-selection", "try-on" }
-
+  // Kept as a schema of this contract, as it was before the event list was shared.
   /** The event's own ID. */
-  model AnalyticsEventId {
-    /**
-     * UUID v4 created in memory when the event happens and kept with the event. Every message
-     * that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
-     * store it on the device.
-     */
-    @format("uuid")
-    id: string;
-  }
+  model AnalyticsEventId is StudioVaaiAnalyticsEvents.AnalyticsEventId;
 
   /** Seconds since the visit started. Required in a visit, absent in an event sent alone. */
   model AnalyticsVisitTime {
     at?: AnalyticsVisitSeconds;
   }
 
-  /** A variant: its ID with its size, and its length where the product has one. */
-  model AnalyticsVariant {
-    `variant-id`: CatalogKey;
-    size: AnalyticsShopValue;
-    length?: AnalyticsShopValue;
-  }
-
-  /**
-   * A product with its size, and its length where the product has one. A shop's cart or checkout
-   * knows these, not the variant ID. Events that can be sent alone name the product, because no
-   * `view-opened` does.
-   */
-  model AnalyticsProductSize {
-    `product-id`: AnalyticsShopValue;
-    size: AnalyticsShopValue;
-    length?: AnalyticsShopValue;
-  }
-
-  /** The try-on button appears on a product page. */
-  @extension("x-event-group", "Storefront")
-  @extension("x-event-placement", "alone")
-  model EntrypointShownEvent {
-    name: "entrypoint-shown";
-    ...AnalyticsEventId;
-    data: { `product-id`: AnalyticsShopValue; entry: AnalyticsShopValue; };
-  }
-
-  /** The shop puts the shopper into an A/B group. */
-  @extension("x-event-group", "Storefront")
-  @extension("x-event-placement", "alone")
-  model ExperimentAssignedEvent {
-    name: "experiment-assigned";
-    ...AnalyticsEventId;
-    data: { experiment: "try-on-enabled"; variant: "enabled" | "disabled"; };
-  }
-
-  /** The widget opens. Starts the visit, at 0. */
-  @extension("x-event-group", "Storefront")
-  @extension("x-event-placement", "visit")
-  model ViewOpenedEvent {
-    name: "view-opened";
-    ...AnalyticsEventId;
-    ...AnalyticsVisitTime;
-    data: { `product-id`: AnalyticsShopValue; entry?: AnalyticsShopValue; };
-  }
-
-  /** The widget closes. */
-  @extension("x-event-group", "Storefront")
-  @extension("x-event-placement", "visit")
-  model ViewClosedEvent {
-    name: "view-closed";
-    ...AnalyticsEventId;
-    ...AnalyticsVisitTime;
-    data: { step: AnalyticsViewStep; };
-  }
-
-  /** The intro screen appears. */
-  @extension("x-event-group", "Intro and session")
-  @extension("x-event-placement", "visit")
-  model IntroShownEvent {
-    name: "intro-shown";
-    ...AnalyticsEventId;
-    ...AnalyticsVisitTime;
-  }
-
-  /** The shopper gives consent and the session is created. */
-  @extension("x-event-group", "Intro and session")
-  @extension("x-event-placement", "visit")
-  model ConsentGrantedEvent {
-    name: "consent-granted";
-    ...AnalyticsEventId;
-    ...AnalyticsVisitTime;
-  }
-
-  /** The session could not be created. */
-  @extension("x-event-group", "Intro and session")
-  @extension("x-event-placement", "visit")
-  model SessionFailedEvent {
-    name: "session-failed";
-    ...AnalyticsEventId;
-    ...AnalyticsVisitTime;
-    data: { reason: AnalyticsFailureReason; };
-  }
-
-  /** The shopper chooses the camera or the photo library. */
-  @extension("x-event-group", "Photo")
-  @extension("x-event-placement", "visit")
-  model PhotoSourceOpenedEvent {
-    name: "photo-source-opened";
-    ...AnalyticsEventId;
-    ...AnalyticsVisitTime;
-    data: { source: AnalyticsPhotoSource; };
-  }
-
-  /** The camera or the photo library is left without a photo. */
-  @extension("x-event-group", "Photo")
-  @extension("x-event-placement", "visit")
-  model PhotoSourceCancelledEvent {
-    name: "photo-source-cancelled";
-    ...AnalyticsEventId;
-    ...AnalyticsVisitTime;
-    data: { source: AnalyticsPhotoSource; };
-  }
-
-  /** The camera or the photo library did not work, for example without permission. */
-  @extension("x-event-group", "Photo")
-  @extension("x-event-placement", "visit")
-  model PhotoSourceFailedEvent {
-    name: "photo-source-failed";
-    ...AnalyticsEventId;
-    ...AnalyticsVisitTime;
-    data: { source: AnalyticsPhotoSource; reason: AnalyticsFailureReason; };
-  }
-
-  /** The photo passed our checks. */
-  @extension("x-event-group", "Photo")
-  @extension("x-event-placement", "visit")
-  model PhotoAcceptedEvent {
-    name: "photo-accepted";
-    ...AnalyticsEventId;
-    ...AnalyticsVisitTime;
-    data?: { source?: AnalyticsPhotoSource; };
-  }
-
-  /** The photo did not pass our checks. */
-  @extension("x-event-group", "Photo")
-  @extension("x-event-placement", "visit")
-  model PhotoRejectedEvent {
-    name: "photo-rejected";
-    ...AnalyticsEventId;
-    ...AnalyticsVisitTime;
-    data?: { source?: AnalyticsPhotoSource; };
-  }
-
-  /** The photo check broke. There is no answer about the photo. */
-  @extension("x-event-group", "Photo")
-  @extension("x-event-placement", "visit")
-  model PhotoFailedEvent {
-    name: "photo-failed";
-    ...AnalyticsEventId;
-    ...AnalyticsVisitTime;
-    data: { reason: AnalyticsFailureReason; };
-  }
-
-  /** The height screen appears. */
-  @extension("x-event-group", "Height")
-  @extension("x-event-placement", "visit")
-  model HeightStepShownEvent {
-    name: "height-step-shown";
-    ...AnalyticsEventId;
-    ...AnalyticsVisitTime;
-  }
-
-  /** The height was applied. The event never holds the height. */
-  @extension("x-event-group", "Height")
-  @extension("x-event-placement", "visit")
-  model HeightSetEvent {
-    name: "height-set";
-    ...AnalyticsEventId;
-    ...AnalyticsVisitTime;
-  }
-
-  /** The height could not be saved. */
-  @extension("x-event-group", "Height")
-  @extension("x-event-placement", "visit")
-  model HeightFailedEvent {
-    name: "height-failed";
-    ...AnalyticsEventId;
-    ...AnalyticsVisitTime;
-    data: { reason: AnalyticsFailureReason; };
-  }
-
-  /** The screen for size and colour appears. */
-  @extension("x-event-group", "Selection and sizes")
-  @extension("x-event-placement", "visit")
-  model VariantSelectionShownEvent {
-    name: "variant-selection-shown";
-    ...AnalyticsEventId;
-    ...AnalyticsVisitTime;
-  }
-
-  /** The size evaluation arrives. Sizes are the shop's own size values. */
-  @extension("x-event-group", "Selection and sizes")
-  @extension("x-event-placement", "visit")
-  model SizesEvaluatedEvent {
-    name: "sizes-evaluated";
-    ...AnalyticsEventId;
-    ...AnalyticsVisitTime;
-    data: {
-      /** The size that fits best, when the evaluation names one. */
-      `recommended-size`?: AnalyticsShopValue;
-      /** The sizes our rules refuse to try on. Empty when none is refused. */
-      @maxItems(64) `refused-sizes`: AnalyticsShopValue[];
-      /** `true` when no size can be tried on. */
-      `no-suitable-size`?: boolean;
-    };
-  }
-
-  /** The shopper picks another variant. */
-  @extension("x-event-group", "Selection and sizes")
-  @extension("x-event-placement", "visit")
-  model VariantChangedEvent {
-    name: "variant-changed";
-    ...AnalyticsEventId;
-    ...AnalyticsVisitTime;
-    data: AnalyticsVariant;
-  }
-
-  /** A new try-on begins. A repeated request does not count. */
-  @extension("x-event-group", "Try-on")
-  @extension("x-event-placement", "visit")
-  model TryOnStartedEvent {
-    name: "try-on-started";
-    ...AnalyticsEventId;
-    ...AnalyticsVisitTime;
-    data: { ...AnalyticsVariant; origin?: "shopper" | "automatic"; };
-  }
-
-  /** Our rules refuse the try-on. */
-  @extension("x-event-group", "Try-on")
-  @extension("x-event-placement", "visit")
-  model TryOnRefusedEvent {
-    name: "try-on-refused";
-    ...AnalyticsEventId;
-    ...AnalyticsVisitTime;
-    data: { ...AnalyticsVariant; reason: AnalyticsRefusalReason; };
-  }
-
-  /** The try-on broke. There is no answer about the size. */
-  @extension("x-event-group", "Try-on")
-  @extension("x-event-placement", "visit")
-  model TryOnFailedEvent {
-    name: "try-on-failed";
-    ...AnalyticsEventId;
-    ...AnalyticsVisitTime;
-    data: { ...AnalyticsVariant; reason: AnalyticsFailureReason; };
-  }
-
-  /** The shopper sees the finished image. */
-  @extension("x-event-group", "Try-on")
-  @extension("x-event-placement", "visit")
-  model TryOnResultShownEvent {
-    name: "try-on-result-shown";
-    ...AnalyticsEventId;
-    ...AnalyticsVisitTime;
-    data: AnalyticsVariant;
-  }
-
-  /** The cart button in the widget is clicked. */
-  @extension("x-event-group", "Cart and order")
-  @extension("x-event-placement", "visit")
-  model CartItemAddRequestedEvent {
-    name: "cart-item-add-requested";
-    ...AnalyticsEventId;
-    ...AnalyticsVisitTime;
-    data: AnalyticsVariant;
-  }
-
-  /** The shop's cart confirms the item. Use the visit while its page is still open. */
-  @extension("x-event-group", "Cart and order")
-  @extension("x-event-placement", "either")
-  model CartItemAddedEvent {
-    name: "cart-item-added";
-    ...AnalyticsEventId;
-    ...AnalyticsVisitTime;
-    data: AnalyticsProductSize;
-  }
-
-  /**
-   * The shop confirms the order. Send one event per ordered product and size. Use the visit while
-   * its page is still open.
-   */
-  @extension("x-event-group", "Cart and order")
-  @extension("x-event-placement", "either")
-  model OrderPlacedEvent {
-    name: "order-placed";
-    ...AnalyticsEventId;
-    ...AnalyticsVisitTime;
-    data: AnalyticsProductSize;
-  }
+  // The events of the shared list (../analytics/events.tsp). Those that can sit in a visit take
+  // `at`. Each is declared here, so it keeps its name in every generated client.
+  model EntrypointShownEvent is StudioVaaiAnalyticsEvents.EntrypointShownEvent;
+  model ExperimentAssignedEvent is StudioVaaiAnalyticsEvents.ExperimentAssignedEvent;
+  model ViewOpenedEvent is StudioVaaiAnalyticsEvents.ViewOpenedEvent<AnalyticsVisitTime>;
+  model ViewClosedEvent is StudioVaaiAnalyticsEvents.ViewClosedEvent<AnalyticsVisitTime>;
+  model IntroShownEvent is StudioVaaiAnalyticsEvents.IntroShownEvent<AnalyticsVisitTime>;
+  model ConsentGrantedEvent is StudioVaaiAnalyticsEvents.ConsentGrantedEvent<AnalyticsVisitTime>;
+  model SessionFailedEvent is StudioVaaiAnalyticsEvents.SessionFailedEvent<AnalyticsVisitTime>;
+  model PhotoSourceOpenedEvent is StudioVaaiAnalyticsEvents.PhotoSourceOpenedEvent<AnalyticsVisitTime>;
+  model PhotoSourceCancelledEvent is StudioVaaiAnalyticsEvents.PhotoSourceCancelledEvent<AnalyticsVisitTime>;
+  model PhotoSourceFailedEvent is StudioVaaiAnalyticsEvents.PhotoSourceFailedEvent<AnalyticsVisitTime>;
+  model PhotoAcceptedEvent is StudioVaaiAnalyticsEvents.PhotoAcceptedEvent<AnalyticsVisitTime>;
+  model PhotoRejectedEvent is StudioVaaiAnalyticsEvents.PhotoRejectedEvent<AnalyticsVisitTime>;
+  model PhotoFailedEvent is StudioVaaiAnalyticsEvents.PhotoFailedEvent<AnalyticsVisitTime>;
+  model HeightStepShownEvent is StudioVaaiAnalyticsEvents.HeightStepShownEvent<AnalyticsVisitTime>;
+  model HeightSetEvent is StudioVaaiAnalyticsEvents.HeightSetEvent<AnalyticsVisitTime>;
+  model HeightFailedEvent is StudioVaaiAnalyticsEvents.HeightFailedEvent<AnalyticsVisitTime>;
+  model VariantSelectionShownEvent is StudioVaaiAnalyticsEvents.VariantSelectionShownEvent<AnalyticsVisitTime>;
+  model SizesEvaluatedEvent is StudioVaaiAnalyticsEvents.SizesEvaluatedEvent<AnalyticsVisitTime>;
+  model VariantChangedEvent is StudioVaaiAnalyticsEvents.VariantChangedEvent<AnalyticsVisitTime>;
+  model TryOnStartedEvent is StudioVaaiAnalyticsEvents.TryOnStartedEvent<AnalyticsVisitTime>;
+  model TryOnRefusedEvent is StudioVaaiAnalyticsEvents.TryOnRefusedEvent<AnalyticsVisitTime>;
+  model TryOnFailedEvent is StudioVaaiAnalyticsEvents.TryOnFailedEvent<AnalyticsVisitTime>;
+  model TryOnResultShownEvent is StudioVaaiAnalyticsEvents.TryOnResultShownEvent<AnalyticsVisitTime>;
+  model CartItemAddRequestedEvent is StudioVaaiAnalyticsEvents.CartItemAddRequestedEvent<AnalyticsVisitTime>;
+  model CartItemAddedEvent is StudioVaaiAnalyticsEvents.CartItemAddedEvent<AnalyticsVisitTime>;
+  model OrderPlacedEvent is StudioVaaiAnalyticsEvents.OrderPlacedEvent<AnalyticsVisitTime>;
 
   /** One event of a visit, or one event sent alone. */
   union VisitEvent {
