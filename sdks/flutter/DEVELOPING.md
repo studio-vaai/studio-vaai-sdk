@@ -15,6 +15,7 @@ The generated bindings are not committed. Generate them, then test:
 ```sh
 (cd ../core-rs && just dart)   # into lib/src/generated
 flutter pub get
+tool/check.sh                  # the analyzer and the format check, as CI runs them
 flutter test                   # the real core against ScriptedApi: journey, widgets, goldens
 (cd example && flutter test)   # the example's try-on and headless session
 ```

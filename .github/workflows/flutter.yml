@@ -56,6 +56,12 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # Flutter and its Dart for every job, so analysis, tests and publication see
+  # the same framework. The package is checked with this release before every
+  # export too: change it only together with that.
+  FLUTTER_VERSION: "3.47.4"
+
 jobs:
   core:
     name: Core for ${{ matrix.target }}
@@ -131,7 +137,7 @@ jobs:
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.47.7
+          flutter-version: ${{ env.FLUTTER_VERSION }}
 
       # The pinned, patched uniffi-dart CLI that `just dart` builds once.
       - uses: actions/cache@v4
@@ -174,7 +180,7 @@ jobs:
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.47.7
+          flutter-version: ${{ env.FLUTTER_VERSION }}
 
       - uses: actions/download-artifact@v4
         with:
@@ -215,10 +221,7 @@ jobs:
           cat lib/src/native/prebuilt.json
 
       - name: Analyze
-        run: |
-          flutter analyze
-          dart format --output=none --set-exit-if-changed hook lib/*.dart lib/src/*.dart \
-            lib/src/analytics lib/src/experience lib/src/native lib/src/ui test tool
+        run: tool/check.sh
 
       # Fails on any warning, a modified checked-in file among them.
       - name: Validate
@@ -365,7 +368,7 @@ jobs:
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.47.7
+          flutter-version: ${{ env.FLUTTER_VERSION }}
 
       - uses: actions/download-artifact@v4
         with:
