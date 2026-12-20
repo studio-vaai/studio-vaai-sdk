@@ -28,4 +28,6 @@ export {
   photoSizeRejection,
   photoDimensionsRejection,
   readImageMetadata,
+  TryOnAnalyticsCore,
+  type AnalyticsHost,
 } from "../build/wasm2/studio_vaai_core.js";

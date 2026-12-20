@@ -288,12 +288,12 @@ namespace StudioVaaiAnalytics {
   @minValue(0) @maxValue(14400) scalar AnalyticsVisitSeconds extends int32;
 
   /**
-   * The shop's own value for a size or a length, as the shop writes it, such as `M`, `36/38` or
-   * `One Size`. Text of 1 to 64 characters, without control characters such as line breaks or
-   * tabs.
+   * A value the shop writes itself: a product ID, an entry point's label, a size or a length,
+   * such as `shirt-1`, `product page`, `M`, `36/38` or `One Size`. Text of 1 to 64 characters,
+   * without control characters such as line breaks or tabs.
    */
   @minLength(1) @maxLength(64) @pattern("^[^\\u0000-\\u001F\\u007F-\\u009F]+$")
-  scalar AnalyticsSizeValue extends string;
+  scalar AnalyticsShopValue extends string;
 
   /** `camera` or `library`: a photo from the device's photo library. */
   union AnalyticsPhotoSource { "camera", "library" }
@@ -311,8 +311,8 @@ namespace StudioVaaiAnalytics {
   model AnalyticsEventId {
     /**
      * UUID v4 created in memory when the event happens and kept with the event. Every message
-     * that holds the event sends the same `id`, so the event counts once. Never store it on the
-     * device.
+     * that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+     * store it on the device.
      */
     @format("uuid")
     id: string;
@@ -326,8 +326,8 @@ namespace StudioVaaiAnalytics {
   /** A variant: its ID with its size, and its length where the product has one. */
   model AnalyticsVariant {
     `variant-id`: CatalogKey;
-    size: AnalyticsSizeValue;
-    length?: AnalyticsSizeValue;
+    size: AnalyticsShopValue;
+    length?: AnalyticsShopValue;
   }
 
   /**
@@ -336,9 +336,9 @@ namespace StudioVaaiAnalytics {
    * `view-opened` does.
    */
   model AnalyticsProductSize {
-    `product-id`: CatalogKey;
-    size: AnalyticsSizeValue;
-    length?: AnalyticsSizeValue;
+    `product-id`: AnalyticsShopValue;
+    size: AnalyticsShopValue;
+    length?: AnalyticsShopValue;
   }
 
   /** The try-on button appears on a product page. */
@@ -347,7 +347,7 @@ namespace StudioVaaiAnalytics {
   model EntrypointShownEvent {
     name: "entrypoint-shown";
     ...AnalyticsEventId;
-    data: { `product-id`: CatalogKey; entry: AnalyticsLabel; };
+    data: { `product-id`: AnalyticsShopValue; entry: AnalyticsShopValue; };
   }
 
   /** The shop puts the shopper into an A/B group. */
@@ -366,7 +366,7 @@ namespace StudioVaaiAnalytics {
     name: "view-opened";
     ...AnalyticsEventId;
     ...AnalyticsVisitTime;
-    data: { `product-id`: CatalogKey; entry?: AnalyticsLabel; };
+    data: { `product-id`: AnalyticsShopValue; entry?: AnalyticsShopValue; };
   }
 
   /** The widget closes. */
@@ -513,9 +513,9 @@ namespace StudioVaaiAnalytics {
     ...AnalyticsVisitTime;
     data: {
       /** The size that fits best, when the evaluation names one. */
-      `recommended-size`?: AnalyticsSizeValue;
+      `recommended-size`?: AnalyticsShopValue;
       /** The sizes our rules refuse to try on. Empty when none is refused. */
-      @maxItems(64) `refused-sizes`: AnalyticsSizeValue[];
+      @maxItems(64) `refused-sizes`: AnalyticsShopValue[];
       /** `true` when no size can be tried on. */
       `no-suitable-size`?: boolean;
     };
@@ -637,8 +637,8 @@ namespace StudioVaaiAnalytics {
 
     /**
      * With `id`: every event of the visit so far, in the order they happened, starting with
-     * `view-opened` at 0, each with `at`. Every message sends the whole visit again; each event
-     * counts once, by its own `id`. No event `id` appears twice in one message.
+     * `view-opened` at 0, each with `at`. Every message sends the whole visit again; events with
+     * the same `id` are deduplicated. No event `id` appears twice in one message.
      *
      * A message holds at most 256 events and 64 KiB. 64 KiB is the most a browser sends in a
      * request made while the page closes (`keepalive`), so a larger message would never arrive.
@@ -682,8 +682,8 @@ namespace StudioVaaiAnalytics {
     @doc("""
       Send the events of one opening of the try-on widget as one visit, with the same
       X-Client-Api-Key used by the business API. Send the message when the widget closes and
-      whenever the page is hidden, each time with all events so far. Each event counts once, by
-      its own `id`. Send events that belong to no visit without the visit's `id`.
+      whenever the page is hidden, each time with all events so far. Events with the same `id` are
+      deduplicated. Send events that belong to no visit without the visit's `id`.
 
       Omit shopper credentials, cookies and browser context. A message that holds an unknown
       event or field is refused as a whole.

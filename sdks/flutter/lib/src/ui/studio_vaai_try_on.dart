@@ -235,10 +235,7 @@ class _StudioVaaiTryOnState extends State<StudioVaaiTryOn> {
     _stopAnalytics = null;
     final experience = _experience, analytics = widget.analytics;
     if (experience == null || analytics == null) return;
-    _stopAnalytics = analytics.observe((listener) {
-      final subscription = experience.tryOnEvents.listen(listener);
-      return () => unawaited(subscription.cancel());
-    });
+    _stopAnalytics = analytics.observe(experience);
   }
 
   void _teardown() {

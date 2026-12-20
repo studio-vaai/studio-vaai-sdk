@@ -343,7 +343,7 @@ function StudioVaaiTryOnView(
     if (!experience || !analytics) {
       return;
     }
-    return analytics.observe((listener) => experience.subscribeEvents(listener));
+    return analytics.observe(experience);
   }, [experience, analytics]);
 
   useEffect(() => {

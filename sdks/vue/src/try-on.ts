@@ -394,7 +394,7 @@ const component = defineComponent({
     watch([experience, () => props.analytics], (_current, _previous, onCleanup) => {
       const owner = experience.value;
       if (owner !== globalThis.undefined && props.analytics !== globalThis.undefined) {
-        onCleanup(props.analytics.observe((listener) => owner.subscribeEvents(listener)));
+        onCleanup(props.analytics.observe(owner));
       }
     });
 

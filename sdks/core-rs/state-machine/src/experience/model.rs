@@ -237,6 +237,10 @@ pub struct FlowView {
     pub can_confirm_height: bool,
     /// Whether another size recommendation fetch can help for the current inputs.
     pub can_retry_size_recommendation: bool,
+    /// The variant the current size recommendation selects, as the picker
+    /// shows it on every screen: the try-on screen's
+    /// `selection.recommended_variant_id`.
+    pub recommended_variant_id: Option<VariantId>,
     /// The current height draft is the value the backend could not calibrate.
     pub height_needs_change: bool,
 }

@@ -2,9 +2,10 @@
 
 use crate::{
     BackendError, BodyEvent, CartRequest, DetachedStage, DeviceRecoveryEvent, DomainEvent, Effect,
-    FlowEvent, FlowView, ForeignIds, JourneyEvent, JourneyStep, PhotoEvent, PresentationEvent,
-    ProductId, RefusalReason, SelectionEvent, SessionEvent, TryOnEvent, TryOnId,
-    TryOnRequestFailure, TryOnRequestId, TryOnRequestOrigin, UncertainWork, VariantId,
+    FlowEvent, FlowView, ForeignIds, JourneyEvent, JourneyStep, OperationId, PhotoEvent,
+    PresentationEvent, ProductId, RefusalReason, SelectionEvent, SessionEvent,
+    SizeRecommendationEvent, TryOnEvent, TryOnId, TryOnRequestFailure, TryOnRequestId,
+    TryOnRequestOrigin, TryOnRequestStatus, UncertainWork, Variant, VariantId,
 };
 
 #[derive(Clone, Debug, PartialEq)]
@@ -31,6 +32,8 @@ pub enum ExperienceFact {
     Height {
         event: BodyEvent,
     },
+    /// The outcome of photo or height work became unknown. It can still
+    /// settle later, as the work's own fact.
     OperationUncertain {
         work: UncertainWork,
     },
@@ -42,6 +45,14 @@ pub enum ExperienceFact {
         variant_id: VariantId,
         origin: TryOnRequestOrigin,
         foreign_ids: ForeignIds,
+    },
+    /// A new try-on is being created for the request: once per try-on. A
+    /// request answered from earlier try-ons, or one joining a try-on
+    /// already being created, starts none.
+    TryOnStarted {
+        request_id: TryOnRequestId,
+        variant_id: VariantId,
+        origin: TryOnRequestOrigin,
     },
     TryOnResolved {
         request_id: TryOnRequestId,
@@ -62,6 +73,12 @@ pub enum ExperienceFact {
         variant_id: VariantId,
         failure: TryOnRequestFailure,
     },
+    /// The outcome of the try-on a shopper's request waits for became
+    /// unknown: once per try-on. It can still settle later, as
+    /// `TryOnResolved` or `TryOnFailed`.
+    TryOnUncertain {
+        variant_id: VariantId,
+    },
     /// The shopper let go of a try-on before it was shown. One detached
     /// while rendering can still report `TryOnResolved` later.
     TryOnDetached {
@@ -71,6 +88,19 @@ pub enum ExperienceFact {
     },
     AddToCartRequested {
         request: CartRequest,
+    },
+    /// The size evaluation for the product shown, once per evaluation and
+    /// opening: when it arrives, and again when the flow opens while it
+    /// holds one. It names only variants the product lists.
+    SizesEvaluated {
+        /// The variant the picker shows as recommended, if any: the same
+        /// rule as the selection's `recommended_variant_id`.
+        recommended: Option<Variant>,
+        /// The variants the evaluation refuses to try on, in the product's
+        /// order.
+        refused: Vec<Variant>,
+        /// No size can be tried on.
+        no_suitable_size: bool,
     },
 }
 
@@ -89,9 +119,10 @@ pub(super) fn committed(
     else {
         return Vec::new();
     };
-    effects
+    let mut events: Vec<_> = effects
         .iter()
-        .filter_map(|effect| {
+        .enumerate()
+        .filter_map(|(index, effect)| {
             let mut product_id = current_product;
             let mut step = after.journey.step;
             let fact = match effect {
@@ -108,6 +139,16 @@ pub(super) fn committed(
                         },
                 } => ExperienceFact::SessionFailed { error: *error },
                 Effect::DomainEvent {
+                    event:
+                        DomainEvent::SizeRecommendation {
+                            event: SizeRecommendationEvent::Ready,
+                        },
+                } => {
+                    let (product, fact) = sizes_evaluated(after)?;
+                    product_id = product;
+                    fact
+                }
+                Effect::DomainEvent {
                     event: DomainEvent::Photo { event },
                 } => ExperienceFact::Photo {
                     event: event.clone(),
@@ -120,17 +161,45 @@ pub(super) fn committed(
                 Effect::DomainEvent {
                     event:
                         DomainEvent::OperationUncertain {
+                            operation,
+                            work: UncertainWork::RequestedTryOn,
+                            ..
+                        },
+                } => {
+                    let (product, fact) = try_on_uncertain(after, *operation)?;
+                    product_id = product;
+                    fact
+                }
+                Effect::DomainEvent {
+                    event:
+                        DomainEvent::OperationUncertain {
                             work,
                             product_id: affected,
                             ..
                         },
-                } if matches!(
-                    work,
-                    UncertainWork::Photo | UncertainWork::Height | UncertainWork::RequestedTryOn
-                ) =>
-                {
+                } if matches!(work, UncertainWork::Photo | UncertainWork::Height) => {
                     product_id = affected.unwrap_or(product_id);
                     ExperienceFact::OperationUncertain { work: *work }
+                }
+                Effect::DomainEvent {
+                    event:
+                        DomainEvent::TryOn {
+                            event:
+                                TryOnEvent::RequestStarted {
+                                    try_on_request_id,
+                                    operation,
+                                },
+                        },
+                } => {
+                    let (product, fact) = try_on_started(
+                        before,
+                        after,
+                        &effects[..index],
+                        *try_on_request_id,
+                        *operation,
+                    )?;
+                    product_id = product;
+                    fact
                 }
                 Effect::DomainEvent {
                     event: DomainEvent::TryOn { event },
@@ -199,7 +268,120 @@ pub(super) fn committed(
                 fact,
             })
         })
-        .collect()
+        .collect();
+    // Every opening stands on its own: one that finds an evaluation already
+    // held, and gets no new one, announces it right after opening.
+    let opened = events.iter().position(|event| {
+        matches!(
+            event.fact,
+            ExperienceFact::Journey {
+                event: JourneyEvent::Opened { .. }
+            }
+        )
+    });
+    let evaluated = events
+        .iter()
+        .any(|event| matches!(event.fact, ExperienceFact::SizesEvaluated { .. }));
+    if let Some(index) = opened
+        && !evaluated
+        && let Some((product_id, fact)) = sizes_evaluated(after)
+    {
+        let step = events[index].step;
+        events.insert(
+            index + 1,
+            ExperienceEvent {
+                product_id,
+                step,
+                fact,
+            },
+        );
+    }
+    events
+}
+
+/// The evaluation the flow holds for the product shown, by the product's own
+/// variants, with the variant the picker shows as recommended.
+fn sizes_evaluated(view: &FlowView) -> Option<(ProductId, ExperienceFact)> {
+    let recommendation = view.domain.size_recommendation.as_ref()?;
+    let product = view
+        .domain
+        .product
+        .as_ref()
+        .filter(|product| product.id == recommendation.key.product_id)?;
+    let fact = ExperienceFact::SizesEvaluated {
+        recommended: view
+            .recommended_variant_id
+            .and_then(|id| product.variant(id))
+            .cloned(),
+        refused: product
+            .variants
+            .iter()
+            .filter(|variant| recommendation.refuses(variant.id))
+            .cloned()
+            .collect(),
+        no_suitable_size: recommendation.no_suitable_size,
+    };
+    Some((product.id, fact))
+}
+
+/// The request a new try-on now serves, unless the try-on was already being
+/// created for another request, before this commit or earlier in it.
+fn try_on_started(
+    before: &FlowView,
+    after: &FlowView,
+    earlier: &[Effect],
+    request_id: TryOnRequestId,
+    operation: OperationId,
+) -> Option<(ProductId, ExperienceFact)> {
+    let running = before.domain.try_on_requests.iter().any(|request| {
+        matches!(&request.status, TryOnRequestStatus::Running { operation: o } if *o == operation)
+    });
+    let started = earlier.iter().any(|effect| {
+        matches!(
+            effect,
+            Effect::DomainEvent {
+                event: DomainEvent::TryOn {
+                    event: TryOnEvent::RequestStarted { operation: o, .. },
+                },
+            } if *o == operation
+        )
+    });
+    if running || started {
+        return None;
+    }
+    let request = after
+        .domain
+        .try_on_requests
+        .iter()
+        .find(|request| request.id == request_id)?;
+    Some((
+        request.product_id,
+        ExperienceFact::TryOnStarted {
+            request_id,
+            variant_id: request.variant_id,
+            origin: request.origin?,
+        },
+    ))
+}
+
+/// The variant of the try-on a shopper's request waits for, whose outcome
+/// became unknown.
+fn try_on_uncertain(
+    after: &FlowView,
+    operation: OperationId,
+) -> Option<(ProductId, ExperienceFact)> {
+    let running = TryOnRequestStatus::Running { operation };
+    let request = after
+        .domain
+        .try_on_requests
+        .iter()
+        .find(|request| request.origin.is_some() && request.status == running)?;
+    Some((
+        request.product_id,
+        ExperienceFact::TryOnUncertain {
+            variant_id: request.variant_id,
+        },
+    ))
 }
 
 fn try_on_event(event: &TryOnEvent) -> Option<(ProductId, ExperienceFact)> {

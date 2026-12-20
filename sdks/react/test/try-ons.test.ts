@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
-import type { MessageOverrides, TryOn, TryOnExperienceEvent } from "@studio-vaai/core";
-import type { TryOnAnalytics } from "@studio-vaai/core/analytics";
+import type {
+  ExperienceEvent,
+  MessageOverrides,
+  TryOn,
+  TryOnExperienceEvent,
+} from "@studio-vaai/core";
+import type { AnalyticsSource, TryOnAnalytics } from "@studio-vaai/core/analytics";
 import type {
   SvTryOnExperience,
   TryOnExperience,
@@ -28,14 +33,14 @@ vi.mock(import("@studio-vaai/web-components/experience"), () => ({
   },
 }));
 
-const sentAnalytics = vi.hoisted(() => ({ events: [] as string[], disposed: false }));
+const sentAnalytics = vi.hoisted(() => ({ facts: [] as unknown[], disposed: false }));
 vi.mock(import("@studio-vaai/core/analytics"), () => ({
   createTryOnAnalytics: () =>
     ({
-      observe: (subscribe: (listener: (event: TryOnExperienceEvent) => void) => () => void) =>
-        subscribe((event) => {
+      observe: (source: AnalyticsSource) =>
+        source.subscribeFacts((fact) => {
           if (!sentAnalytics.disposed) {
-            sentAnalytics.events.push(event.type);
+            sentAnalytics.facts.push(fact);
           }
         }),
       dispose() {
@@ -207,10 +212,12 @@ describe("useTryOns", () => {
   it("delivers the final events to host analytics disposed in an effect cleanup", async () => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     const eventListeners = new Set<(event: TryOnExperienceEvent) => void | Promise<void>>();
+    const factListeners = new Set<(fact: ExperienceEvent) => void>();
     const closed = {
       type: "sv-try-on-closed",
       detail: { productId: "shirt", variantId: "M", step: "try-on" },
     } as unknown as TryOnExperienceEvent;
+    const closedFact = { productId: "shirt", fact: "closed" } as unknown as ExperienceEvent;
     const owner = {
       view: { domain: { tryOns: [] } },
       subscribe: () => () => globalThis.undefined,
@@ -220,12 +227,21 @@ describe("useTryOns", () => {
           eventListeners.delete(listener);
         };
       },
+      subscribeFacts(listener: (fact: ExperienceEvent) => void) {
+        factListeners.add(listener);
+        return () => {
+          factListeners.delete(listener);
+        };
+      },
       setProductActive: () => globalThis.undefined,
       setSelection: () => globalThis.undefined,
       updateCommerce: () => globalThis.undefined,
       readyInstallation: (_id: string, token: string | undefined) => token,
       // Disposing a live experience reports its closing events, as the controller does.
       dispose: vi.fn<() => void>(() => {
+        for (const listener of factListeners) {
+          listener(closedFact);
+        }
         for (const listener of eventListeners) {
           void listener(closed);
         }
@@ -268,7 +284,8 @@ describe("useTryOns", () => {
         await act(async () => {
           // Flush the browser controller setup and the analytics subscription.
         });
-        expect(eventListeners.size).toBe(3);
+        expect(eventListeners.size).toBe(2);
+        expect(factListeners.size).toBe(1);
       });
     } finally {
       await act(async () => {
@@ -278,9 +295,10 @@ describe("useTryOns", () => {
       vi.unstubAllGlobals();
     }
     expect(owner.dispose).toHaveBeenCalledOnce();
-    expect(sentAnalytics.events).toEqual(["sv-try-on-closed"]);
+    expect(sentAnalytics.facts).toEqual([closedFact]);
     expect(sentAnalytics.disposed).toBe(true);
     expect(onEvent).toHaveBeenCalledExactlyOnceWith(closed, owner);
     expect(eventListeners.size).toBe(0);
+    expect(factListeners.size).toBe(0);
   });
 });

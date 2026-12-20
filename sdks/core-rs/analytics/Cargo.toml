@@ -1,0 +1,16 @@
+[package]
+name = "analytics"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "The try-on's analytics: the experience's facts as the visits and events the collector takes, as a reducer with no I/O, clock or randomness"
+
+[dependencies]
+# The collector's contract: the visit message and its events, as generated from the TypeSpec.
+api = { path = "../api" }
+serde = "1"
+serde_json = "1"
+# The experience's facts, which analytics records.
+state-machine = { path = "../state-machine" }
+uuid = { version = "1.29", default-features = false }

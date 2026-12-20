@@ -3598,8 +3598,8 @@ impl crate::runtime::WireModel for EntrypointShownEventData {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct EntrypointShownEvent {
     /// UUID v4 created in memory when the event happens and kept with the event. Every message
-    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
-    /// device.
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "data")]
@@ -3673,8 +3673,8 @@ impl crate::runtime::WireModel for ExperimentAssignedEventData {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct ExperimentAssignedEvent {
     /// UUID v4 created in memory when the event happens and kept with the event. Every message
-    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
-    /// device.
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "data", serialize_with = "runtime::serialize_wire_model")]
@@ -3706,8 +3706,8 @@ impl crate::runtime::WireModel for ViewOpenedEventData {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct ViewOpenedEvent {
     /// UUID v4 created in memory when the event happens and kept with the event. Every message
-    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
-    /// device.
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
@@ -3797,8 +3797,8 @@ impl crate::runtime::WireModel for ViewClosedEventData {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct ViewClosedEvent {
     /// UUID v4 created in memory when the event happens and kept with the event. Every message
-    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
-    /// device.
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
@@ -3818,8 +3818,8 @@ impl crate::runtime::WireModel for ViewClosedEvent {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct IntroShownEvent {
     /// UUID v4 created in memory when the event happens and kept with the event. Every message
-    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
-    /// device.
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
@@ -3837,8 +3837,8 @@ impl crate::runtime::WireModel for IntroShownEvent {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct ConsentGrantedEvent {
     /// UUID v4 created in memory when the event happens and kept with the event. Every message
-    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
-    /// device.
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
@@ -3918,8 +3918,8 @@ impl crate::runtime::WireModel for SessionFailedEventData {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct SessionFailedEvent {
     /// UUID v4 created in memory when the event happens and kept with the event. Every message
-    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
-    /// device.
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
@@ -3997,8 +3997,8 @@ impl crate::runtime::WireModel for PhotoSourceOpenedEventData {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct PhotoSourceOpenedEvent {
     /// UUID v4 created in memory when the event happens and kept with the event. Every message
-    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
-    /// device.
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
@@ -4030,8 +4030,8 @@ impl crate::runtime::WireModel for PhotoSourceCancelledEventData {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct PhotoSourceCancelledEvent {
     /// UUID v4 created in memory when the event happens and kept with the event. Every message
-    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
-    /// device.
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
@@ -4065,8 +4065,8 @@ impl crate::runtime::WireModel for PhotoSourceFailedEventData {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct PhotoSourceFailedEvent {
     /// UUID v4 created in memory when the event happens and kept with the event. Every message
-    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
-    /// device.
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
@@ -4099,8 +4099,8 @@ impl crate::runtime::WireModel for PhotoAcceptedEventData {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct PhotoAcceptedEvent {
     /// UUID v4 created in memory when the event happens and kept with the event. Every message
-    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
-    /// device.
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
@@ -4134,8 +4134,8 @@ impl crate::runtime::WireModel for PhotoRejectedEventData {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct PhotoRejectedEvent {
     /// UUID v4 created in memory when the event happens and kept with the event. Every message
-    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
-    /// device.
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
@@ -4168,8 +4168,8 @@ impl crate::runtime::WireModel for PhotoFailedEventData {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct PhotoFailedEvent {
     /// UUID v4 created in memory when the event happens and kept with the event. Every message
-    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
-    /// device.
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
@@ -4189,8 +4189,8 @@ impl crate::runtime::WireModel for PhotoFailedEvent {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct HeightStepShownEvent {
     /// UUID v4 created in memory when the event happens and kept with the event. Every message
-    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
-    /// device.
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
@@ -4208,8 +4208,8 @@ impl crate::runtime::WireModel for HeightStepShownEvent {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct HeightSetEvent {
     /// UUID v4 created in memory when the event happens and kept with the event. Every message
-    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
-    /// device.
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
@@ -4239,8 +4239,8 @@ impl crate::runtime::WireModel for HeightFailedEventData {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct HeightFailedEvent {
     /// UUID v4 created in memory when the event happens and kept with the event. Every message
-    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
-    /// device.
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
@@ -4260,8 +4260,8 @@ impl crate::runtime::WireModel for HeightFailedEvent {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct VariantSelectionShownEvent {
     /// UUID v4 created in memory when the event happens and kept with the event. Every message
-    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
-    /// device.
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
@@ -4300,8 +4300,8 @@ impl crate::runtime::WireModel for SizesEvaluatedEventData {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct SizesEvaluatedEvent {
     /// UUID v4 created in memory when the event happens and kept with the event. Every message
-    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
-    /// device.
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
@@ -4339,8 +4339,8 @@ impl crate::runtime::WireModel for AnalyticsVariant {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct VariantChangedEvent {
     /// UUID v4 created in memory when the event happens and kept with the event. Every message
-    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
-    /// device.
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
@@ -4425,8 +4425,8 @@ impl crate::runtime::WireModel for TryOnStartedEventData {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct TryOnStartedEvent {
     /// UUID v4 created in memory when the event happens and kept with the event. Every message
-    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
-    /// device.
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
@@ -4463,8 +4463,8 @@ impl crate::runtime::WireModel for TryOnRefusedEventData {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct TryOnRefusedEvent {
     /// UUID v4 created in memory when the event happens and kept with the event. Every message
-    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
-    /// device.
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
@@ -4503,8 +4503,8 @@ impl crate::runtime::WireModel for TryOnFailedEventData {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct TryOnFailedEvent {
     /// UUID v4 created in memory when the event happens and kept with the event. Every message
-    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
-    /// device.
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
@@ -4524,8 +4524,8 @@ impl crate::runtime::WireModel for TryOnFailedEvent {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct TryOnResultShownEvent {
     /// UUID v4 created in memory when the event happens and kept with the event. Every message
-    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
-    /// device.
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
@@ -4545,8 +4545,8 @@ impl crate::runtime::WireModel for TryOnResultShownEvent {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct CartItemAddRequestedEvent {
     /// UUID v4 created in memory when the event happens and kept with the event. Every message
-    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
-    /// device.
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
@@ -4586,8 +4586,8 @@ impl crate::runtime::WireModel for AnalyticsProductSize {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct CartItemAddedEvent {
     /// UUID v4 created in memory when the event happens and kept with the event. Every message
-    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
-    /// device.
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
@@ -4608,8 +4608,8 @@ impl crate::runtime::WireModel for CartItemAddedEvent {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct OrderPlacedEvent {
     /// UUID v4 created in memory when the event happens and kept with the event. Every message
-    /// that holds the event sends the same `id`, so the event counts once. Never store it on the
-    /// device.
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
@@ -4741,8 +4741,8 @@ pub struct VisitMessage {
     #[cfg_attr(feature = "uniffi", uniffi(default))]
     pub age: Option<i32>,
     /// With `id`: every event of the visit so far, in the order they happened, starting with
-    /// `view-opened` at 0, each with `at`. Every message sends the whole visit again; each event
-    /// counts once, by its own `id`. No event `id` appears twice in one message.
+    /// `view-opened` at 0, each with `at`. Every message sends the whole visit again; events with
+    /// the same `id` are deduplicated. No event `id` appears twice in one message.
     ///
     /// A message holds at most 256 events and 64 KiB. 64 KiB is the most a browser sends in a
     /// request made while the page closes (`keepalive`), so a larger message would never arrive.
@@ -5570,8 +5570,8 @@ impl ApiClient {
 
     /// Send the events of one opening of the try-on widget as one visit, with the same
     /// X-Client-Api-Key used by the business API. Send the message when the widget closes and
-    /// whenever the page is hidden, each time with all events so far. Each event counts once, by
-    /// its own `id`. Send events that belong to no visit without the visit's `id`.
+    /// whenever the page is hidden, each time with all events so far. Events with the same `id` are
+    /// deduplicated. Send events that belong to no visit without the visit's `id`.
     ///
     /// Omit shopper credentials, cookies and browser context. A message that holds an unknown
     /// event or field is refused as a whole.

@@ -1607,9 +1607,12 @@ describe("web try-on experience", () => {
         "sv-try-on-photo-processing",
         "sv-try-on-photo-accepted",
         "sv-try-on-height-confirmed",
+        "sv-try-on-sizes-evaluated",
         "sv-try-on-requested",
+        "sv-try-on-started",
         "sv-try-on-failed",
         "sv-try-on-requested",
+        "sv-try-on-started",
         "sv-try-on-rendered",
         "sv-try-on-request-resolved",
         "sv-try-on-presented",
@@ -3708,7 +3711,7 @@ describe("result recovery and height navigation", () => {
     },
   );
 
-  it("gives analytics the recommendation to compare a tried and a carted size with", async () => {
+  it("sends the size evaluation and the carted variant in the visit", async () => {
     const sent: Request[] = [];
     const analytics = createTryOnAnalytics({
       clientApiKey: "public-shop-key",
@@ -3731,48 +3734,60 @@ describe("result recovery and height navigation", () => {
           }),
         }),
     });
-    const { element, experience, dispose } = fixture;
+    const { element, experience, events, dispose } = fixture;
     // From the opening on, as a host observes it.
-    const stop = analytics.observe((listener) => experience.subscribeEvents(listener));
+    const stop = analytics.observe(experience);
     experience.open();
     element.addToCart = (detail) => {
       analytics.cartItemAdded(detail);
     };
-    const compared = async () => {
-      const bodies = await Promise.all(
-        sent.map(
-          async (request) =>
-            (await request.clone().json()) as {
-              event: { name: string; data: Record<string, unknown> };
-            },
-        ),
+    interface SentEvent {
+      name: string;
+      data?: Record<string, unknown>;
+    }
+    interface Message {
+      id?: string;
+      events: SentEvent[];
+    }
+    const lastVisit = async (): Promise<SentEvent[]> => {
+      const messages: Message[] = await Promise.all(
+        sent.map(async (request) => (await request.clone().json()) as Message),
       );
-      return bodies
-        .filter(({ event }) => event.name === "size-compared")
-        .map(({ event }) => event.data);
+      const visit: Message | undefined = messages.findLast(({ id }) => id !== undefined);
+      return visit?.events ?? [];
     };
     try {
       await vi.waitFor(() => {
         expect(experience.view.domain.sizeRecommendationPending).toBe(false);
       });
+      const evaluated = events.find(({ type }) => type === "sv-try-on-sizes-evaluated");
+      expect(evaluated?.detail).toMatchObject({
+        recommended: { foreignIds: { size: "M" } },
+        refused: [],
+        noSuitableSize: false,
+      });
       const screen = await firstResult(fixture);
       await settleResultImage(screen);
       await press(screen, 'sv-button[slot="secondary"]');
       await vi.waitFor(async () => {
-        await expect(compared()).resolves.toEqual(
+        await expect(lastVisit()).resolves.toEqual(
           expect.arrayContaining([
-            expect.objectContaining({ measure: "tried", "recommended-size": "M" }),
             expect.objectContaining({
-              measure: "cart",
-              "observed-size": "M",
-              "recommended-size": "M",
+              name: "sizes-evaluated",
+              data: { "recommended-size": "M", "refused-sizes": [] },
             }),
+            expect.objectContaining({
+              name: "cart-item-added",
+              data: expect.objectContaining({ size: "M" }),
+            }),
+            expect.objectContaining({ name: "view-closed" }),
           ]),
         );
       });
     } finally {
       stop();
       dispose();
+      analytics.dispose();
     }
   });
 

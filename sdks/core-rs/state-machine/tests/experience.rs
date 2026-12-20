@@ -1557,3 +1557,188 @@ fn back_during_a_render_detaches_it_and_its_result_still_lands() {
     assert_eq!(presentation.displayed, DisplayedImage::SourcePhoto);
     assert!(view.domain.try_on(id("M")).is_some());
 }
+
+/// A shopper's try-on whose outcome becomes unknown is reported with its
+/// variant, once; it can still settle later as resolved.
+#[test]
+fn an_uncertain_requested_try_on_names_its_variant_and_can_still_settle() {
+    use state_machine::runtime::experience_events::ExperienceFact;
+    let f = Fixture::ready();
+    f.flow
+        .dispatch(PresentationAction::RequestTryOn.into())
+        .unwrap();
+    let operation = render_effect(&f.driver);
+    let variant_id = f.flow.view().unwrap().domain.try_on_requests[0].variant_id;
+    experience_facts(&f.driver);
+    f.session
+        .complete(Completion {
+            operation,
+            outcome: Outcome::Unknown,
+        })
+        .unwrap();
+    let uncertain: Vec<_> = experience_facts(&f.driver)
+        .into_iter()
+        .filter(|fact| {
+            matches!(
+                fact,
+                ExperienceFact::TryOnUncertain { .. } | ExperienceFact::OperationUncertain { .. }
+            )
+        })
+        .collect();
+    assert_eq!(
+        uncertain,
+        vec![ExperienceFact::TryOnUncertain { variant_id }]
+    );
+    finish_render(&f, operation, "M");
+    assert!(experience_facts(&f.driver).iter().any(|fact| matches!(
+        fact,
+        ExperienceFact::TryOnResolved { variant_id: v, .. } if *v == variant_id
+    )));
+}
+
+/// `flow_config`, with the size axis the picker recommends a size on.
+fn sized_flow_config() -> FlowConfig {
+    let mut config = flow_config();
+    config.host_product.axes[0].role = Some(AxisRole::Size);
+    config
+}
+
+#[test]
+fn every_opening_announces_the_size_evaluation_it_finds_once() {
+    use state_machine::runtime::experience_events::ExperienceFact;
+    let (f, _) = Fixture::ready_with(sized_flow_config(), vec![score(&[id("M")], 0.9)]);
+    // Opening again finds the same body and product: nothing is fetched,
+    // and the evaluation held is announced for the new opening.
+    f.flow.dispatch(PresenceAction::Close.into()).unwrap();
+    f.flow.dispatch(PresenceAction::Open.into()).unwrap();
+    let evaluated: Vec<_> = experience_facts(&f.driver)
+        .into_iter()
+        .filter(|fact| matches!(fact, ExperienceFact::SizesEvaluated { .. }))
+        .collect();
+    assert_eq!(
+        evaluated,
+        vec![ExperienceFact::SizesEvaluated {
+            recommended: Some(Variant {
+                id: id("M"),
+                foreign_ids: foreign(&[("size", "M")]),
+            }),
+            refused: vec![],
+            no_suitable_size: false,
+        }]
+    );
+}
+
+#[test]
+fn only_a_new_try_on_reports_a_start() {
+    use state_machine::runtime::experience_events::ExperienceFact;
+    let f = Fixture::ready();
+    f.flow
+        .dispatch(PresentationAction::RequestTryOn.into())
+        .unwrap();
+    let mut facts = Vec::new();
+    let mut render = None;
+    while let Some(batch) = f.driver.next_batch().unwrap() {
+        facts.extend(batch.experience_events.into_iter().map(|event| event.fact));
+        render = render.or(batch.effects.iter().find_map(|effect| match effect {
+            Effect::DomainEffect {
+                effect:
+                    DomainEffect::Start {
+                        operation,
+                        job:
+                            Job::TryOn {
+                                job: TryOnJob::Create { .. },
+                            },
+                    },
+            } => Some(*operation),
+            _ => None,
+        }));
+        f.driver.acknowledge(batch.id).unwrap();
+    }
+    let started: Vec<_> = facts
+        .iter()
+        .filter(|fact| matches!(fact, ExperienceFact::TryOnStarted { .. }))
+        .collect();
+    assert!(
+        matches!(
+            started.as_slice(),
+            [ExperienceFact::TryOnStarted {
+                variant_id,
+                origin: TryOnRequestOrigin::Shopper,
+                ..
+            }] if *variant_id == id("M")
+        ),
+        "{started:?}"
+    );
+    // The result arriving starts nothing.
+    finish_render(&f, render.unwrap(), "M");
+    assert!(
+        !experience_facts(&f.driver)
+            .iter()
+            .any(|fact| matches!(fact, ExperienceFact::TryOnStarted { .. }))
+    );
+}
+
+#[test]
+fn a_size_evaluation_names_the_recommended_and_refused_variants_once() {
+    use state_machine::runtime::experience_events::ExperienceFact;
+    let (f, recommend) = Fixture::awaiting_recommendation(sized_flow_config(), config());
+    let variant = |size: &str| Variant {
+        id: id(size),
+        foreign_ids: foreign(&[("size", size)]),
+    };
+    let restriction = |variant_id| SizeRestriction {
+        variant_id,
+        reason: RefusalReason::GarmentTooSmall,
+    };
+    f.session
+        .complete(Completion {
+            operation: recommend,
+            outcome: SizeRecommendationOutcome::Ranked {
+                // M fits best but is refused, so the picker recommends L.
+                scores: vec![score(&[id("M")], 0.9), score(&[id("L")], 0.8)],
+                // A variant the product does not list is not named.
+                restrictions: vec![restriction(id("M")), restriction(id("XXL"))],
+                no_suitable_size: false,
+                preferred: vec![],
+            }
+            .into(),
+        })
+        .unwrap();
+    let evaluated: Vec<_> = experience_facts(&f.driver)
+        .into_iter()
+        .filter(|fact| matches!(fact, ExperienceFact::SizesEvaluated { .. }))
+        .collect();
+    assert_eq!(
+        evaluated,
+        vec![ExperienceFact::SizesEvaluated {
+            recommended: Some(variant("L")),
+            refused: vec![variant("M")],
+            no_suitable_size: false,
+        }]
+    );
+}
+
+#[test]
+fn a_size_evaluation_without_a_suitable_size_recommends_none() {
+    use state_machine::runtime::experience_events::ExperienceFact;
+    let (f, recommend) = Fixture::awaiting_recommendation(sized_flow_config(), config());
+    f.session
+        .complete(Completion {
+            operation: recommend,
+            outcome: SizeRecommendationOutcome::Ranked {
+                scores: vec![score(&[id("M")], 0.9)],
+                restrictions: vec![],
+                no_suitable_size: true,
+                preferred: vec![id("M")],
+            }
+            .into(),
+        })
+        .unwrap();
+    assert!(
+        experience_facts(&f.driver).contains(&ExperienceFact::SizesEvaluated {
+            recommended: None,
+            refused: vec![],
+            no_suitable_size: true,
+        })
+    );
+}

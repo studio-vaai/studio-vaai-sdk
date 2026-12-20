@@ -435,6 +435,7 @@ impl DefaultController {
             ),
             can_retry_size_recommendation: self.try_on_screen_free().is_ok()
                 && size_recommendation::can_retry(snapshot),
+            recommended_variant_id: self.selection.recommended_variant(snapshot),
         }
     }
 

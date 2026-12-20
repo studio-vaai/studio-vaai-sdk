@@ -1,4 +1,5 @@
 import type {
+  AnalyticsHost,
   EffectBatch,
   FlowConfig,
   FlowView,
@@ -15,7 +16,9 @@ import type {
   InteractionToken,
   ImageView,
   CartRequest,
+  ExperienceEvent,
 } from "@studio-vaai/core";
+import type { AnalyticsSource } from "@studio-vaai/core/analytics";
 import type { ProductDetails } from "@studio-vaai/core/api";
 
 import {
@@ -40,6 +43,7 @@ import {
   TryOnError,
   TryOnCommand,
   TryOnSession,
+  TryOnAnalyticsCore,
   initializeCore,
   experienceCloseAfterHostFailure,
 } from "@studio-vaai/core";
@@ -88,6 +92,7 @@ export interface TryOnRenderer {
 }
 
 type EventListener = (event: TryOnExperienceEvent) => void | Promise<void>;
+type FactListener = (event: ExperienceEvent) => void;
 export interface TryOnExperiencePhoto {
   src: string;
   /** Signed source metadata to report to the flow. */
@@ -180,13 +185,14 @@ export function resolveCommerce(initial?: ProductCommerce, live?: ProductCommerc
 }
 
 /** Owns one Rust session, its default flow and its exclusive effect driver. */
-export class TryOnExperience {
+export class TryOnExperience implements AnalyticsSource {
   readonly adapters: TryOnExperienceAdapters;
   readonly #session: TryOnSession;
   readonly #flow: DefaultTryOnFlow;
   readonly #driver: EffectDriver;
   readonly #listeners = new Set<ViewListener>();
   readonly #eventListeners = new Set<EventListener>();
+  readonly #factListeners = new Set<FactListener>();
   #view: FlowView;
   readonly #mediaWork = new Map<InteractionToken, AbortController>();
   readonly #renderers = new Map<InteractionToken, RendererHandlers>();
@@ -399,6 +405,25 @@ export class TryOnExperience {
     return () => {
       this.#eventListeners.delete(listener);
     };
+  }
+
+  /** Observe future facts as the core reports them, after their effect batches. For analytics. */
+  subscribeFacts(listener: FactListener): () => void {
+    if (!this.#disposed) {
+      this.#factListeners.add(listener);
+    }
+    return () => {
+      this.#factListeners.delete(listener);
+    };
+  }
+
+  /** The core's analytics object, from the core this experience has loaded. */
+  createAnalyticsCore(
+    baseUrl: string,
+    clientApiKey: string,
+    host: AnalyticsHost,
+  ): TryOnAnalyticsCore {
+    return new TryOnAnalyticsCore(baseUrl, clientApiKey, host);
   }
 
   open(entry: TryOnExperienceEntry = {}): boolean {
@@ -750,6 +775,7 @@ export class TryOnExperience {
       }
     }
     for (const fact of batch.experienceEvents) {
+      this.#publishFact(fact);
       const event = experienceEvent(fact, this.#view);
       if (event !== undefined) {
         this.#publishEvent(event);
@@ -758,6 +784,16 @@ export class TryOnExperience {
     if (after !== undefined || this.#resourcesChanged) {
       this.#resourcesChanged = false;
       this.#notify();
+    }
+  }
+
+  #publishFact(fact: ExperienceEvent): void {
+    for (const listener of this.#factListeners) {
+      try {
+        listener(fact);
+      } catch {
+        // Observers cannot interrupt delivery or the shopper's flow.
+      }
     }
   }
 
@@ -1010,12 +1046,16 @@ export class TryOnExperience {
     }
     if (!closedInFlow) {
       const fact = experienceCloseAfterHostFailure(before);
+      if (fact !== undefined) {
+        this.#publishFact(fact);
+      }
       const event = fact === undefined ? undefined : experienceEvent(fact);
       if (event !== undefined) {
         this.#publishEvent(event);
       }
     }
     this.#eventListeners.clear();
+    this.#factListeners.clear();
   }
 
   #release(): void {
@@ -1061,6 +1101,7 @@ export class TryOnExperience {
       }
       this.#listeners.clear();
       this.#eventListeners.clear();
+      this.#factListeners.clear();
     }
   }
 }

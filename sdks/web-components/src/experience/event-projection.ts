@@ -54,10 +54,11 @@ const detachedStage = {
   [DetachedStage.Uncertain]: "uncertain",
 } as const;
 
+// A requested try-on's unknown outcome is its own fact, `TryOnUncertain`.
 const uncertainWork = {
   [UncertainWork.Photo]: "photo",
   [UncertainWork.Height]: "height",
-  [UncertainWork.RequestedTryOn]: "try-on",
+  [UncertainWork.RequestedTryOn]: undefined,
   [UncertainWork.BackgroundTryOn]: undefined,
   [UncertainWork.Other]: undefined,
 } as const;
@@ -98,11 +99,7 @@ export function cartDetail(
   };
 }
 
-function journeyEvent(
-  journey: JourneyEvent,
-  context: EventContext,
-  view?: FlowView,
-): TryOnExperienceEvent {
+function journeyEvent(journey: JourneyEvent, context: EventContext): TryOnExperienceEvent {
   if (JourneyEvent.Opened.instanceOf(journey)) {
     const { entry, subentry } = journey.inner.entry;
     return {
@@ -165,17 +162,13 @@ function journeyEvent(
       },
     };
   }
-  const product = view?.domain.product;
-  const actual =
-    product?.id === context.productId
-      ? product.variants.find((v) => v.id === journey.inner.result.variantId)
-      : undefined;
+  const { result, foreignIds } = journey.inner;
   return {
     type: "sv-try-on-presented",
     detail: {
       ...context,
-      ...journey.inner.result,
-      ...(actual && { foreignIds: Object.freeze(Object.fromEntries(actual.foreignIds)) }),
+      ...result,
+      ...(foreignIds && { foreignIds: Object.freeze(Object.fromEntries(foreignIds)) }),
     },
   };
 }
@@ -211,7 +204,7 @@ export function experienceEvent(
 ): TryOnExperienceEvent | undefined {
   const context = { productId, step: journeyStep(step) };
   if (ExperienceFact.Journey.instanceOf(fact)) {
-    return journeyEvent(fact.inner.event, context, view);
+    return journeyEvent(fact.inner.event, context);
   }
   if (ExperienceFact.ConsentGranted.instanceOf(fact)) {
     return { type: "sv-try-on-consent-granted", detail: context };
@@ -254,6 +247,9 @@ export function experienceEvent(
       ? undefined
       : { type: "sv-try-on-operation-uncertain", detail: { ...context, work } };
   }
+  if (ExperienceFact.TryOnUncertain.instanceOf(fact)) {
+    return { type: "sv-try-on-operation-uncertain", detail: { ...context, work: "try-on" } };
+  }
   if (ExperienceFact.DeviceRecovery.instanceOf(fact)) {
     return deviceEvent(fact.inner.event, context);
   }
@@ -267,6 +263,17 @@ export function experienceEvent(
         ...recommendation(view, productId),
         origin: origin === TryOnRequestOrigin.Shopper ? "shopper" : "automatic",
         foreignIds: Object.freeze(Object.fromEntries(foreignIds)),
+      },
+    };
+  }
+  if (ExperienceFact.TryOnStarted.instanceOf(fact)) {
+    const { origin, ...request } = fact.inner;
+    return {
+      type: "sv-try-on-started",
+      detail: {
+        ...context,
+        ...request,
+        origin: origin === TryOnRequestOrigin.Shopper ? "shopper" : "automatic",
       },
     };
   }
@@ -303,6 +310,20 @@ export function experienceEvent(
     return {
       type: "sv-try-on-detached",
       detail: { ...context, ...request, stage: detachedStage[stage] },
+    };
+  }
+  if (ExperienceFact.SizesEvaluated.instanceOf(fact)) {
+    const { recommended, refused, noSuitableSize } = fact.inner;
+    const variant = ({ id, foreignIds }: (typeof refused)[number]) =>
+      Object.freeze({ variantId: id, foreignIds: Object.freeze(Object.fromEntries(foreignIds)) });
+    return {
+      type: "sv-try-on-sizes-evaluated",
+      detail: {
+        ...context,
+        ...(recommended === undefined ? {} : { recommended: variant(recommended) }),
+        refused: Object.freeze(refused.map((each) => variant(each))),
+        noSuitableSize,
+      },
     };
   }
   return {

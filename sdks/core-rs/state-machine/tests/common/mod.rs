@@ -429,6 +429,23 @@ impl Fixture {
         recommendation: SizeRecommendationOutcome,
         session_config: SessionConfig,
     ) -> (Self, Vec<Effect>) {
+        let (f, recommend) = Self::awaiting_recommendation(config, session_config);
+        f.session
+            .complete(Completion {
+                operation: recommend,
+                outcome: recommendation.into(),
+            })
+            .unwrap();
+        let effects = drain(&f.driver);
+        (f, effects)
+    }
+
+    /// `with_session_config`, with a committed photo and a set height, and
+    /// the recommendation request the experience made by itself.
+    pub fn awaiting_recommendation(
+        config: FlowConfig,
+        session_config: SessionConfig,
+    ) -> (Self, OperationId) {
         let f = Self::with_session_config(config, session_config);
         let op = f
             .session
@@ -498,13 +515,6 @@ impl Fixture {
                 _ => None,
             })
             .expect("a recommendation request");
-        f.session
-            .complete(Completion {
-                operation: recommend,
-                outcome: recommendation.into(),
-            })
-            .unwrap();
-        let effects = drain(&f.driver);
-        (f, effects)
+        (f, recommend)
     }
 }

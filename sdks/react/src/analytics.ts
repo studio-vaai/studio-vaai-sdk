@@ -2,9 +2,7 @@ import type { AnalyticsOptions, TryOnAnalytics } from "@studio-vaai/core/analyti
 
 import { createTryOnAnalytics as createCoreAnalytics } from "@studio-vaai/core/analytics";
 
-export function createTryOnAnalytics(
-  options: Omit<AnalyticsOptions, "sdkVersion">,
-): TryOnAnalytics {
+export function createTryOnAnalytics(options: AnalyticsOptions): TryOnAnalytics {
   const analytics = createCoreAnalytics(options);
   return {
     ...analytics,

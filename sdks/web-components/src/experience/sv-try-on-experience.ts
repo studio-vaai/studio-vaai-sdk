@@ -135,6 +135,7 @@ export interface SvTryOnExperienceProps {
  * @fires {CustomEvent<TryOnExperienceEventMap["sv-try-on-operation-uncertain"]>} sv-try-on-operation-uncertain - The outcome of an outstanding operation could not be confirmed.
  * @fires {CustomEvent<TryOnExperienceEventMap["sv-try-on-variant-changed"]>} sv-try-on-variant-changed - The draft selection changed or became available.
  * @fires {CustomEvent<TryOnExperienceEventMap["sv-try-on-requested"]>} sv-try-on-requested - The flow admitted a try-on request.
+ * @fires {CustomEvent<TryOnExperienceEventMap["sv-try-on-started"]>} sv-try-on-started - A new try-on is being created for the request: not for one answered from earlier try-ons, nor for one joining a try-on already being created.
  * @fires {CustomEvent<TryOnExperienceEventMap["sv-try-on-request-resolved"]>} sv-try-on-request-resolved - A result fulfilled the request.
  * @fires {CustomEvent<TryOnExperienceEventMap["sv-try-on-rendered"]>} sv-try-on-rendered - The API produced a new result.
  * @fires {CustomEvent<TryOnExperienceEventMap["sv-try-on-presented"]>} sv-try-on-presented - The flow displayed a result.
@@ -142,6 +143,7 @@ export interface SvTryOnExperienceProps {
  * @fires {CustomEvent<TryOnExperienceEventMap["sv-try-on-failed"]>} sv-try-on-failed - A try-on request failed.
  * @fires {CustomEvent<TryOnExperienceEventMap["sv-try-on-detached"]>} sv-try-on-detached - The shopper let go of a try-on request before it was shown.
  * @fires {CustomEvent<TryOnExperienceEventMap["sv-try-on-add-to-cart-requested"]>} sv-try-on-add-to-cart-requested - The shopper asked the storefront to add a variant.
+ * @fires {CustomEvent<TryOnExperienceEventMap["sv-try-on-sizes-evaluated"]>} sv-try-on-sizes-evaluated - The size evaluation, once per evaluation and opening: the size the picker recommends and the sizes the fit gate refuses.
  */
 export class SvTryOnExperience extends SvElement implements SvTryOnExperienceProps {
   protected override readonly usesMessages = true;

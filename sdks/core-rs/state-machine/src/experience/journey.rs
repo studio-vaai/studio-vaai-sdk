@@ -102,6 +102,9 @@ pub enum JourneyEvent {
     },
     ImagePresented {
         result: PresentedResult,
+        /// The presented variant's foreign IDs; absent when the product no
+        /// longer has the variant.
+        foreign_ids: Option<crate::ForeignIds>,
     },
 }
 
@@ -443,10 +446,18 @@ impl DefaultController {
                 try_on_id,
                 variant_id: try_on.key.variant_id,
             };
+            let foreign_ids = snapshot
+                .product
+                .as_ref()
+                .and_then(|product| product.variant(result.variant_id))
+                .map(|variant| variant.foreign_ids.clone());
             self.journey.reported = true;
             self.journey.last_presented = Some(result);
             plan.event(FlowEvent::Journey {
-                event: JourneyEvent::ImagePresented { result },
+                event: JourneyEvent::ImagePresented {
+                    result,
+                    foreign_ids,
+                },
             });
         }
     }

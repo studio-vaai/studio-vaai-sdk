@@ -12,6 +12,7 @@ The core is split into subdomains. Each one is a module of `sdk-core`, which exp
 | [`image-metadata`](image-metadata/) | Plain Rust with no platform code. Reads a photo's focal-length EXIF and original pixel size from its headers.                                                                                                   |
 | [`formatting`](formatting/)         | Plain Rust with no platform code. Formats Unicode MessageFormat 2 messages to parts, so renderers style their markup.                                                                                           |
 | [`state-machine`](state-machine/)   | Plain Rust with no platform code. The try-on session's domain, its default experience, and the ordered effects the host performs for them. Its `uniffi` feature exports it in a UniFFI namespace of its own.    |
+| [`analytics`](analytics/)           | Plain Rust with no platform code. The experience's facts and the shop's events as analytics visits; `sdk-core`'s `TryOnAnalyticsCore` turns each into its request to the collector.                             |
 | [`api`](api/)                       | The public API client, generated from the TypeSpec contract (`sdks/api/client`). Builds every request and reads every response; the host sends them. Its `uniffi` feature exports it in a namespace of its own. |
 
 ## Image metadata
@@ -99,7 +100,10 @@ removes UniFFI's build metadata exports and optimizes the WASM for distribution.
 
 `src/runtime.ts` owns one asynchronous WASM initialization. `src/formatting/` owns the stable web
 part types, generated-binding conversion, shipped catalog lookup and compiled overrides.
-`src/index.ts` is the public entry point. MF2 evaluation, locale data and message text remain in
+`src/index.ts` is the public entry point. `src/analytics/` (`@studio-vaai/core/analytics`) loads no
+WASM: it takes the core's `TryOnAnalyticsCore` from the experience it observes, gives it the page as
+its `AnalyticsHost` (time, random IDs, the shop's switch, sending), and sends the events outside a
+widget alone itself. MF2 evaluation, locale data and message text remain in
 Rust; the adapter does not parse messages or maintain another translation catalog.
 
 `src/experience/` exposes the Rust selection, presentation, product and try-on records and

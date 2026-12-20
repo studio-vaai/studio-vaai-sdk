@@ -91,6 +91,7 @@ interface Details {
   "sv-try-on-requested": Request &
     Variant &
     Recommendation & { readonly origin: "shopper" | "automatic" };
+  "sv-try-on-started": Request & { readonly origin: "shopper" | "automatic" };
   "sv-try-on-request-resolved": Request & Result;
   "sv-try-on-rendered": Result;
   "sv-try-on-presented": Result & { readonly foreignIds?: Readonly<Record<string, string>> };
@@ -98,6 +99,11 @@ interface Details {
   "sv-try-on-failed": Request & { readonly reason: BackendFailure | "inadmissible" };
   "sv-try-on-detached": Request & { readonly stage: "waiting" | "rendering" | "uncertain" };
   "sv-try-on-add-to-cart-requested": Variant & Recommendation;
+  "sv-try-on-sizes-evaluated": {
+    readonly recommended?: Variant;
+    readonly refused: readonly Variant[];
+    readonly noSuitableSize: boolean;
+  };
 }
 
 export type TryOnExperienceEventMap = {

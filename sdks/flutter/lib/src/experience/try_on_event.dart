@@ -126,13 +126,9 @@ TryOnExperienceEvent? tryOnExperienceEventOf(ExperienceEvent event, [FlowView? v
           return of('sv-try-on-photo-processing', {'source': _source(source)});
         case VariantChangedJourneyEvent(:final variantId, :final foreignIds):
           return of('sv-try-on-variant-changed', _variant(variantId, foreignIds));
-        case ImagePresentedJourneyEvent(:final result):
-          final product = view?.domain.product;
-          final actual = product?.id == event.productId
-              ? product?.variants.where((v) => v.id == result.variantId).firstOrNull
-              : null;
+        case ImagePresentedJourneyEvent(:final result, :final foreignIds):
           return of('sv-try-on-presented', {
-            if (actual != null) 'foreignIds': actual.foreignIds,
+            'foreignIds': ?foreignIds,
             'tryOnId': result.tryOnId,
             'variantId': result.variantId,
           });
@@ -170,10 +166,14 @@ TryOnExperienceEvent? tryOnExperienceEventOf(ExperienceEvent event, [FlowView? v
       final name = switch (work) {
         UncertainWork.photo => 'photo',
         UncertainWork.height => 'height',
-        UncertainWork.requestedTryOn => 'try-on',
-        UncertainWork.backgroundTryOn || UncertainWork.other => null,
+        // A requested try-on's unknown outcome is its own fact.
+        UncertainWork.requestedTryOn ||
+        UncertainWork.backgroundTryOn ||
+        UncertainWork.other => null,
       };
       return name == null ? null : of('sv-try-on-operation-uncertain', {'work': name});
+    case TryOnUncertainExperienceFact():
+      return of('sv-try-on-operation-uncertain', {'work': 'try-on'});
     case DeviceRecoveryExperienceFact(event: final device):
       return switch (device) {
         PickerCancelledDeviceRecoveryEvent() => null,
@@ -203,6 +203,12 @@ TryOnExperienceEvent? tryOnExperienceEventOf(ExperienceEvent event, [FlowView? v
         ...recommendation(),
         'requestId': requestId,
         ..._variant(variantId, foreignIds),
+        'origin': origin == TryOnRequestOrigin.shopper ? 'shopper' : 'automatic',
+      });
+    case TryOnStartedExperienceFact(:final requestId, :final variantId, :final origin):
+      return of('sv-try-on-started', {
+        'requestId': requestId,
+        'variantId': variantId,
         'origin': origin == TryOnRequestOrigin.shopper ? 'shopper' : 'automatic',
       });
     case TryOnRenderedExperienceFact(:final variantId, :final tryOnId):
@@ -236,6 +242,14 @@ TryOnExperienceEvent? tryOnExperienceEventOf(ExperienceEvent event, [FlowView? v
         'requestId': requestId,
         'variantId': variantId,
         'stage': stage.name,
+      });
+    case SizesEvaluatedExperienceFact(:final recommended, :final refused, :final noSuitableSize):
+      return of('sv-try-on-sizes-evaluated', {
+        if (recommended != null) 'recommended': _variant(recommended.id, recommended.foreignIds),
+        'refused': List<Map<String, Object?>>.unmodifiable([
+          for (final variant in refused) _variant(variant.id, variant.foreignIds),
+        ]),
+        'noSuitableSize': noSuitableSize,
       });
     case AddToCartRequestedExperienceFact(:final request):
       return of('sv-try-on-add-to-cart-requested', {

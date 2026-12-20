@@ -114,9 +114,9 @@ StudioVaaiTryOn(
 ### Analytics
 
 `createTryOnAnalytics` (`package:studio_vaai/analytics.dart`, also exported by `widgets.dart`) is
-the web SDK's `createTryOnAnalytics` from `@studio-vaai/core/analytics`: it maps the try-on's events
-to studio vaai's analytics catalogue, the same event names and fields as the web, and sends them
-to the collector with the shop's public client key, never with the shopper's session.
+the web SDK's `createTryOnAnalytics` from `@studio-vaai/core/analytics`: the SDK core maps the
+try-on's events to studio vaai's analytics catalogue, as on the web, and analytics sends them to
+the collector with the shop's public client key, never with the shopper's session.
 
 ```dart
 final analytics = createTryOnAnalytics(
@@ -138,9 +138,10 @@ analytics.dispose(); // when the shop no longer needs it
 - `baseUrl` defaults to `https://a.studio-vaai.com`.
 - Sending is best effort and never throws. `dispose` still sends the events of the same turn, so
   the final events of a try-on that closes with the page arrive, as React's analytics does.
-- `TryOnExperience.tryOnEvents` delivers the journey as the web's `sv-try-on-*` events
-  (`TryOnExperienceEvent`: the same type names and detail fields); `analytics.observe` takes any
-  source of them, for `TryOnExperienceView` or the headless journey.
+- `analytics.observe(experience)` records the visits of a `TryOnExperience` (an
+  `AnalyticsSource`), for `TryOnExperienceView` or the headless journey; `StudioVaaiTryOn` does it
+  for you. `TryOnExperience.tryOnEvents` delivers the journey as the web's `sv-try-on-*` events
+  (`TryOnExperienceEvent`: the same type names and detail fields).
 
 ### Kept sessions
 

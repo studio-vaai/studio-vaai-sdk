@@ -8,6 +8,8 @@
 //! Each subdomain of the core is one module here; its logic lives in a
 //! plain-Rust crate beside this one where it has no platform code:
 //!
+//! - [`analytics`]: the try-on's visits and events (the `analytics` crate),
+//!   as the requests the host sends to the collector.
 //! - [`formatting`]: messages in Unicode MessageFormat 2, formatted to parts
 //!   (the `formatting` crate), with its bindings here.
 //! - [`image_metadata`]: what body estimation needs from a photo (the
@@ -24,6 +26,7 @@ uniffi::setup_scaffolding!();
 #[cfg(target_arch = "wasm32")]
 extern crate uniffi_runtime_wasm as _;
 
+pub mod analytics;
 pub use api;
 pub mod experience_api;
 pub mod formatting;

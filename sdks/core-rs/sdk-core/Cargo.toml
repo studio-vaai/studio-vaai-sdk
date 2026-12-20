@@ -22,6 +22,8 @@ cli = ["uniffi/cli"]
 [dependencies]
 # The public API client, generated from the TypeSpec contract; exports its own namespace.
 api = { path = "../api", features = ["uniffi"] }
+# The try-on's visits, which `analytics` exports as requests.
+analytics = { path = "../analytics" }
 formatting = { path = "../formatting" }
 image-metadata = { path = "../image-metadata" }
 # Derives its own UniFFI exports, behind its `uniffi` feature.
@@ -33,6 +35,10 @@ futures-util = { version = "0.3", default-features = false, features = ["std"] }
 # Decodes the API's JPEG XL source photos where the platform cannot: Android,
 # and browsers without JPEG XL support.
 jxl-oxide = { version = "0.12.6", default-features = false }
+
+[dev-dependencies]
+serde_json = "1"
+uuid = { version = "1.29", default-features = false }
 
 # What uniffi-bindgen-react-native's wasm2 player needs from the module.
 [target.'cfg(target_arch = "wasm32")'.dependencies]

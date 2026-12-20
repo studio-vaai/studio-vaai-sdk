@@ -5,9 +5,9 @@ library;
 
 export 'src/analytics/analytics.dart'
     show
+        AnalyticsSource,
         CommerceAnalyticsEvent,
         TryOnAnalytics,
-        analyticsVisitorId,
         createTryOnAnalytics,
         defaultAnalyticsBaseUrl;
 export 'src/analytics/version.dart' show studioVaaiSdkVersion;

@@ -32,6 +32,15 @@ pub struct SizeRecommendation {
     pub preferred: Vec<VariantId>,
 }
 
+impl SizeRecommendation {
+    /// Whether the backend would refuse `variant_id` for this body.
+    pub fn refuses(&self, variant_id: VariantId) -> bool {
+        self.restrictions
+            .iter()
+            .any(|restriction| restriction.variant_id == variant_id)
+    }
+}
+
 /// A variant the backend would refuse for the current body.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]

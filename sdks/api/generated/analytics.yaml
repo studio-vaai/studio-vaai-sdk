@@ -12,8 +12,8 @@ paths:
       description: |-
         Send the events of one opening of the try-on widget as one visit, with the same
         X-Client-Api-Key used by the business API. Send the message when the widget closes and
-        whenever the page is hidden, each time with all events so far. Each event counts once, by
-        its own `id`. Send events that belong to no visit without the visit's `id`.
+        whenever the page is hidden, each time with all events so far. Events with the same `id` are
+        deduplicated. Send events that belong to no visit without the visit's `id`.
 
         Omit shopper credentials, cookies and browser context. A message that holds an unknown
         event or field is refused as a whole.
@@ -199,8 +199,8 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
       description: The event's own ID.
     AnalyticsEventProblem:
       type: object
@@ -274,11 +274,11 @@ components:
         - size
       properties:
         product-id:
-          $ref: '#/components/schemas/CatalogKey'
+          $ref: '#/components/schemas/AnalyticsShopValue'
         size:
-          $ref: '#/components/schemas/AnalyticsSizeValue'
+          $ref: '#/components/schemas/AnalyticsShopValue'
         length:
-          $ref: '#/components/schemas/AnalyticsSizeValue'
+          $ref: '#/components/schemas/AnalyticsShopValue'
       description: |-
         A product with its size, and its length where the product has one. A shop's cart or checkout
         knows these, not the variant ID. Events that can be sent alone name the product, because no
@@ -288,15 +288,15 @@ components:
       enum:
         - fit-gate
       description: The rule that refused a try-on. Today there is one, the fit gate.
-    AnalyticsSizeValue:
+    AnalyticsShopValue:
       type: string
       minLength: 1
       maxLength: 64
       pattern: ^[^\u0000-\u001F\u007F-\u009F]+$
       description: |-
-        The shop's own value for a size or a length, as the shop writes it, such as `M`, `36/38` or
-        `One Size`. Text of 1 to 64 characters, without control characters such as line breaks or
-        tabs.
+        A value the shop writes itself: a product ID, an entry point's label, a size or a length,
+        such as `shirt-1`, `product page`, `M`, `36/38` or `One Size`. Text of 1 to 64 characters,
+        without control characters such as line breaks or tabs.
     AnalyticsStep:
       type: string
       enum:
@@ -317,9 +317,9 @@ components:
         variant-id:
           $ref: '#/components/schemas/CatalogKey'
         size:
-          $ref: '#/components/schemas/AnalyticsSizeValue'
+          $ref: '#/components/schemas/AnalyticsShopValue'
         length:
-          $ref: '#/components/schemas/AnalyticsSizeValue'
+          $ref: '#/components/schemas/AnalyticsShopValue'
       description: 'A variant: its ID with its size, and its length where the product has one.'
     AnalyticsVariantData:
       type: object
@@ -386,8 +386,8 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
         data:
@@ -425,8 +425,8 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
         data:
@@ -482,8 +482,8 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
       description: The shopper gives consent and the session is created.
@@ -553,15 +553,15 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
         data:
           type: object
           properties:
             product-id:
-              $ref: '#/components/schemas/CatalogKey'
+              $ref: '#/components/schemas/AnalyticsShopValue'
             entry:
-              $ref: '#/components/schemas/AnalyticsLabel'
+              $ref: '#/components/schemas/AnalyticsShopValue'
           required:
             - product-id
             - entry
@@ -725,8 +725,8 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
         data:
           type: object
           properties:
@@ -789,8 +789,8 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
         data:
@@ -818,8 +818,8 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
       description: The height was applied. The event never holds the height.
@@ -864,8 +864,8 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
       description: The height screen appears.
@@ -1034,8 +1034,8 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
       description: The intro screen appears.
@@ -1071,8 +1071,8 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
         data:
@@ -1097,8 +1097,8 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
         data:
@@ -1125,8 +1125,8 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
         data:
@@ -1181,8 +1181,8 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
         data:
@@ -1209,8 +1209,8 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
         data:
@@ -1239,8 +1239,8 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
         data:
@@ -1272,8 +1272,8 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
         data:
@@ -1302,8 +1302,8 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
         data:
@@ -1367,8 +1367,8 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
         data:
@@ -1376,12 +1376,12 @@ components:
           properties:
             recommended-size:
               allOf:
-                - $ref: '#/components/schemas/AnalyticsSizeValue'
+                - $ref: '#/components/schemas/AnalyticsShopValue'
               description: The size that fits best, when the evaluation names one.
             refused-sizes:
               type: array
               items:
-                $ref: '#/components/schemas/AnalyticsSizeValue'
+                $ref: '#/components/schemas/AnalyticsShopValue'
               maxItems: 64
               description: The sizes our rules refuse to try on. Empty when none is refused.
             no-suitable-size:
@@ -1408,8 +1408,8 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
         data:
@@ -1418,9 +1418,9 @@ components:
             variant-id:
               $ref: '#/components/schemas/CatalogKey'
             size:
-              $ref: '#/components/schemas/AnalyticsSizeValue'
+              $ref: '#/components/schemas/AnalyticsShopValue'
             length:
-              $ref: '#/components/schemas/AnalyticsSizeValue'
+              $ref: '#/components/schemas/AnalyticsShopValue'
             reason:
               $ref: '#/components/schemas/AnalyticsFailureReason'
           required:
@@ -1500,8 +1500,8 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
         data:
@@ -1510,9 +1510,9 @@ components:
             variant-id:
               $ref: '#/components/schemas/CatalogKey'
             size:
-              $ref: '#/components/schemas/AnalyticsSizeValue'
+              $ref: '#/components/schemas/AnalyticsShopValue'
             length:
-              $ref: '#/components/schemas/AnalyticsSizeValue'
+              $ref: '#/components/schemas/AnalyticsShopValue'
             reason:
               $ref: '#/components/schemas/AnalyticsRefusalReason'
           required:
@@ -1538,8 +1538,8 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
         data:
@@ -1563,8 +1563,8 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
         data:
@@ -1573,9 +1573,9 @@ components:
             variant-id:
               $ref: '#/components/schemas/CatalogKey'
             size:
-              $ref: '#/components/schemas/AnalyticsSizeValue'
+              $ref: '#/components/schemas/AnalyticsShopValue'
             length:
-              $ref: '#/components/schemas/AnalyticsSizeValue'
+              $ref: '#/components/schemas/AnalyticsShopValue'
             origin:
               type: string
               enum:
@@ -1617,8 +1617,8 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
         data:
@@ -1670,8 +1670,8 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
       description: The screen for size and colour appears.
@@ -1719,8 +1719,8 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
         data:
@@ -1749,17 +1749,17 @@ components:
           format: uuid
           description: |-
             UUID v4 created in memory when the event happens and kept with the event. Every message
-            that holds the event sends the same `id`, so the event counts once. Never store it on the
-            device.
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
         data:
           type: object
           properties:
             product-id:
-              $ref: '#/components/schemas/CatalogKey'
+              $ref: '#/components/schemas/AnalyticsShopValue'
             entry:
-              $ref: '#/components/schemas/AnalyticsLabel'
+              $ref: '#/components/schemas/AnalyticsShopValue'
           required:
             - product-id
       description: The widget opens. Starts the visit, at 0.
@@ -1820,8 +1820,8 @@ components:
           maxItems: 256
           description: |-
             With `id`: every event of the visit so far, in the order they happened, starting with
-            `view-opened` at 0, each with `at`. Every message sends the whole visit again; each event
-            counts once, by its own `id`. No event `id` appears twice in one message.
+            `view-opened` at 0, each with `at`. Every message sends the whole visit again; events with
+            the same `id` are deduplicated. No event `id` appears twice in one message.
 
             A message holds at most 256 events and 64 KiB. 64 KiB is the most a browser sends in a
             request made while the page closes (`keepalive`), so a larger message would never arrive.

@@ -39,6 +39,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "analytics"
+version = "0.1.0"
+dependencies = [
+ "api",
+ "serde",
+ "serde_json",
+ "state-machine",
+ "uuid",
+]
+
+[[package]]
 name = "anstyle"
 version = "1.0.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1170,16 +1181,19 @@ checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
 name = "studio-vaai-core"
 version = "0.1.0"
 dependencies = [
+ "analytics",
  "api",
  "async-trait",
  "formatting",
  "futures-util",
  "image-metadata",
  "jxl-oxide",
+ "serde_json",
  "state-machine",
  "uniffi",
  "uniffi-runtime-wasm",
  "uniffi_core",
+ "uuid",
 ]
 
 [[package]]

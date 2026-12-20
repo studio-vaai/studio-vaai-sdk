@@ -16,8 +16,10 @@ Use `@studio-vaai/react` for React storefronts, `@studio-vaai/vue` for Vue 3 sto
 present its variants using the storefront's labels, prices, and stock.
 
 Use the experience's typed event feed for storefront callbacks. Analytics uses
-`@studio-vaai/core/analytics` and the generated API client. Existing valid browser cookie sessions
-can resume and recover a saved body. A shopper using a legacy browser-stored bearer token starts a
+`@studio-vaai/core/analytics`. It sends each opening of the try-on as one visit. React and Vue
+connect it through their `analytics` prop; other hosts call `analytics.observe(experience)`. `cartItemAdded` and `orderPlaced` need a `size` axis ID in `foreignIds`
+of 1 to 64 characters without control characters: without it, the event is not sent. Existing
+valid browser cookie sessions can resume and recover a saved body. A shopper using a legacy browser-stored bearer token starts a
 new session and grants consent again.
 
 The fit score is off by default. To show it, as the legacy components could, opt in with `fitScore`

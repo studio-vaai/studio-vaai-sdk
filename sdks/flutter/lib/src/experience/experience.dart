@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../generated/api.dart'
     show HttpRequest, ProblemApiException, ProductDetails, UnexpectedStatusApiException;
 import '../generated/state_machine.dart';
+import '../analytics/analytics.dart' show AnalyticsSource;
 import '../generated/studio_vaai_core.dart' as core;
 import '../session.dart';
 import 'devices.dart';
@@ -54,7 +55,7 @@ final class TryOnPhoto {
 /// The flow decides everything; this class starts the work its effects ask
 /// for, reports how it ended, and publishes each new [view]. It mirrors the
 /// web adapter (`@studio-vaai/web-components` `TryOnExperience`).
-final class TryOnExperience extends ChangeNotifier {
+final class TryOnExperience extends ChangeNotifier implements AnalyticsSource {
   TryOnExperience._(
     this._sdk,
     this.devices,
@@ -163,11 +164,12 @@ final class TryOnExperience extends ChangeNotifier {
   bool get isDisposed => _disposed;
 
   /// The shopper's journey, as the web's `sv-try-on-*` events: the same
-  /// facts, from the same core projection.
+  /// facts, from the same core projection. What analytics records.
+  @override
   Stream<ExperienceEvent> get events => _events.stream;
 
   /// The same journey as the web's `sv-try-on-*` DOM events ([TryOnExperienceEvent]),
-  /// with the web's operation timing: what analytics maps.
+  /// with the web's operation timing.
   Stream<TryOnExperienceEvent> get tryOnEvents => _tryOnEvents.stream;
 
   void _publish(ExperienceEvent event) {

@@ -1,6 +1,7 @@
 // studio vaai analytics in the ready-made widgets: the experience's events,
 // through the real core and flow, reach the collector as the web sends them.
 import 'dart:convert';
+import 'dart:io' show File;
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
@@ -14,7 +15,13 @@ import 'support/scenarios.dart';
 
 final class _Collector implements HttpTransport {
   final bodies = <Map<String, Object?>>[];
-  List<String> get names => [for (final b in bodies) ((b['event']! as Map)['name']! as String)];
+
+  /// The visit's last message: all its events so far.
+  List<Map<String, Object?>> get visit => [
+    for (final event in (bodies.lastWhere((b) => b['id'] != null)['events']! as List))
+      (event as Map).cast<String, Object?>(),
+  ];
+  List<String> get names => [for (final e in visit) e['name']! as String];
 
   @override
   Future<HttpResponse> send(HttpRequest request) async {
@@ -35,14 +42,12 @@ void main() {
     h.analytics = createTryOnAnalytics(
       clientApiKey: 'public-key',
       enabled: () => enabled,
-      visitorId: () => throw StateError('Analytics must omit visitor IDs'),
       transport: collector,
-      context: () => throw StateError('Analytics must omit device context'),
     );
   });
   tearDown(() => h.dispose());
 
-  Future<void> finish(WidgetTester tester) async {
+  Future<void> close(WidgetTester tester) async {
     h.controller.close();
     await tester.pump(const Duration(seconds: 1));
     expect(h.errors, isEmpty);
@@ -51,32 +56,65 @@ void main() {
   Future<void> deliver(WidgetTester tester) =>
       tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
 
-  testWidgets('the journey reaches the collector, as the web reports it', (tester) async {
+  testWidgets('the journey reaches the collector as one visit, as the web sends it', (
+    tester,
+  ) async {
     await start(tester, h);
     await scenarios['result']!(tester, h);
+    await deliver(tester);
+    // Nothing is sent while the try-on is open and the app in the foreground.
+    expect(collector.bodies.where((b) => b['id'] != null), isEmpty);
+    await close(tester);
     await deliver(tester);
     expect(
       collector.names,
       containsAllInOrder([
-        'intro-opened',
-        // One commit: the source starts as the consent is granted.
-        'image-upload-initiated',
+        'view-opened',
+        'intro-shown',
+        // One commit: the source opens as the consent is granted.
+        'photo-source-opened',
         'consent-granted',
-        'image-uploaded',
-        // The selection opens as the height is confirmed; the height is
-        // entered once the API saved it.
-        'variant-selection-initiated',
-        'height-entered',
-        'try-on-initiated',
-        // The tried size against the recommendation (#2884's `size-compared`).
-        'size-compared',
+        'photo-accepted',
+        'height-step-shown',
+        // The selection opens as the height is confirmed; the height is set
+        // once the API saved it.
+        'variant-selection-shown',
+        'height-set',
+        'sizes-evaluated',
+        'try-on-started',
+        'try-on-result-shown',
+        'view-closed',
       ]),
     );
-    final first = collector.bodies.first['event']! as Map;
-    expect(first.keys, unorderedEquals(['name', 'data']));
-    expect(collector.bodies.first['eventId'], isA<String>());
-    expect((first['data']! as Map)['product-id'], isNotEmpty);
-    await finish(tester);
+    final message = collector.bodies.lastWhere((b) => b['id'] != null);
+    expect(message.keys, unorderedEquals(['id', 'age', 'events']));
+    // Every event has its own random ID.
+    expect({for (final event in collector.visit) event['id']}, hasLength(collector.visit.length));
+    expect(collector.visit.first['at'], 0);
+    expect((collector.visit.first['data']! as Map)['product-id'], isNotEmpty);
+    expect(collector.visit.firstWhere((e) => e['name'] == 'sizes-evaluated')['data'], {
+      'recommended-size': 'M',
+      'refused-sizes': <String>[],
+    });
+  });
+
+  testWidgets('the visit is sent when the app goes to the background', (tester) async {
+    await start(tester, h);
+    await scenarios['height']!(tester, h);
+    // As the engine reports it, one state at a time.
+    void lifecycle(List<AppLifecycleState> states) {
+      for (final state in states) {
+        // ignore: invalid_use_of_protected_member
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+    }
+
+    lifecycle([AppLifecycleState.inactive, AppLifecycleState.hidden]);
+    await deliver(tester);
+    expect(collector.names, containsAllInOrder(['view-opened', 'consent-granted']));
+    expect(collector.names, isNot(contains('view-closed')));
+    lifecycle([AppLifecycleState.inactive, AppLifecycleState.resumed]);
+    await close(tester);
   });
 
   testWidgets('the final events of a page that goes away are still sent', (tester) async {
@@ -87,10 +125,12 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     h.analytics!.dispose();
     await deliver(tester);
-    final closeIndex = collector.names.lastIndexOf('view-closed');
-    expect(closeIndex, greaterThanOrEqualTo(0));
-    final closed = collector.bodies[closeIndex]['event']! as Map;
-    expect((closed['data']! as Map)['current-step'], 'height');
+    expect(collector.visit.last, {
+      'id': isA<String>(),
+      'name': 'view-closed',
+      'at': isA<int>(),
+      'data': {'step': 'height'},
+    });
     // Nothing after that.
     final count = collector.bodies.length;
     h.analytics!.experimentAssigned(true);
@@ -98,27 +138,20 @@ void main() {
     expect(collector.bodies, hasLength(count));
   });
 
-  testWidgets('a slow try-on is reported as the web reports it', (tester) async {
+  testWidgets('a slow try-on is not reported', (tester) async {
     await start(tester, h);
     await scenarios['generating']!(tester, h);
-    final events = <TryOnExperienceEvent>[];
-    final subscription = experienceOf(h).tryOnEvents.listen(events.add);
-    addTearDown(subscription.cancel);
-    // The web reports a try-on still running after 30 s.
     await tester.pump(const Duration(seconds: 31));
+    await close(tester);
     await deliver(tester);
-    expect(events.map((e) => e.type), contains('sv-try-on-operation-slow'));
-    final slow = collector.bodies.last['event']! as Map;
-    expect(slow['name'], 'experience-operation-failed');
-    expect(slow['data'], containsPair('reason', 'slow'));
-    expect(slow['data'], containsPair('outcome', 'in_progress'));
-    expect(slow['data'], containsPair('work', 'try-on'));
-    await finish(tester);
+    expect(collector.names, contains('try-on-started'));
+    expect(collector.names, isNot(contains('try-on-failed')));
+    // The try-on's job goes on while the visit is delivered: let its last
+    // request answer.
+    await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('a size the fit gate refuses is a gated size, not a failed operation', (
-    tester,
-  ) async {
+  testWidgets('a size the fit gate refuses is a refused try-on, not a failed one', (tester) async {
     // No recommendation to rule M out first: the API refuses the try-on itself.
     h.api.fitGate['M'] = 'too_small';
     h.api.overrides['GET /products/${ScriptedApi.productId}/recommended-size'] = (_) =>
@@ -127,18 +160,39 @@ void main() {
     await scenarios['selection']!(tester, h);
     await tapPrimary(tester);
     await settleFor(tester, text('Try on L'));
+    await close(tester);
     await deliver(tester);
-    expect(collector.names, contains('gated-size-selected'));
-    expect(collector.names, isNot(contains('experience-operation-failed')));
-    await finish(tester);
+    expect(collector.visit.firstWhere((e) => e['name'] == 'try-on-refused')['data'], {
+      'variant-id': ScriptedApi.variantM,
+      'size': 'M',
+      'reason': 'fit-gate',
+    });
+    expect(collector.names, isNot(contains('try-on-failed')));
   });
 
-  testWidgets('nothing is sent while the shop has no consent for analytics', (tester) async {
+  testWidgets('the size evaluation names the size the fit gate refuses', (tester) async {
+    await start(tester, h);
+    await scenarios['selection-gated']!(tester, h);
+    await close(tester);
+    await deliver(tester);
+    expect(collector.visit.firstWhere((e) => e['name'] == 'sizes-evaluated')['data'], {
+      'recommended-size': 'L',
+      'refused-sizes': ['M'],
+    });
+  });
+
+  testWidgets('nothing is sent while the shop has analytics off', (tester) async {
     enabled = false;
     await start(tester, h);
     await scenarios['height']!(tester, h);
+    await close(tester);
     await deliver(tester);
     expect(collector.bodies, isEmpty);
-    await finish(tester);
+  });
+
+  test('the SDK version names this package and its pubspec version', () {
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    final version = RegExp(r'^version: (\S+)$', multiLine: true).firstMatch(pubspec)!.group(1);
+    expect(studioVaaiSdkVersion, 'studio_vaai@$version');
   });
 }

@@ -6,6 +6,7 @@
 //     [--dart-define=STUDIO_VAAI_ANALYTICS_BASE_URL=https://a.studio-vaai.com]
 //
 // It prints only the event names and the collector's status codes.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -30,7 +31,22 @@ final class _Recording implements HttpTransport {
   }
 }
 
+/// An experience as analytics sees it: its facts.
+final class _Source implements AnalyticsSource {
+  final _facts = StreamController<ExperienceEvent>.broadcast(sync: true);
+
+  @override
+  Stream<ExperienceEvent> get events => _facts.stream;
+
+  void emit(ExperienceFact fact) =>
+      _facts.add(ExperienceEvent(productId: _product, step: JourneyStep.intro, fact: fact));
+}
+
+/// A product ID is a UUID, as the core's.
+const _product = '00000000-0000-4000-8000-0000000f1a77';
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   test('the collector accepts the Flutter SDK\'s events', skip: _key.isEmpty, () async {
     // flutter_test answers every HttpClient request with 400; use real HTTP.
     final mocked = HttpOverrides.current;
@@ -43,30 +59,27 @@ void main() {
       enabled: () => true,
       transport: transport,
     );
-    void Function(TryOnExperienceEvent)? emit;
-    analytics.observe((listener) {
-      emit = listener;
-      return () {};
-    });
-    const product = 'flutter-sdk-live-check';
-    TryOnExperienceEvent event(
-      String type,
-      String step, [
-      Map<String, Object?> detail = const {},
-    ]) => TryOnExperienceEvent(type, {'productId': product, 'step': step, ...detail});
-    analytics.entrypointImpression(product, 'flutter-live-check');
-    emit!(event('sv-try-on-opened', 'intro', {'entry': 'flutter-live-check'}));
-    emit!(event('sv-try-on-step-changed', 'intro'));
-    emit!(event('sv-try-on-consent-granted', 'intro'));
-    emit!(event('sv-try-on-closed', 'intro'));
+    final source = _Source();
+    analytics.observe(source);
+    analytics.entrypointImpression(_product, 'flutter-live-check');
+    source.emit(
+      JourneyExperienceFact(
+        OpenedJourneyEvent(JourneyEntry(entry: 'flutter-live-check', subentry: null)),
+      ),
+    );
+    source.emit(ConsentGrantedExperienceFact());
+    source.emit(
+      JourneyExperienceFact(ClosedJourneyEvent(step: JourneyStep.intro, presented: null)),
+    );
     analytics.experimentAssigned(true);
-    for (var i = 0; i < 100 && transport.statuses.length < 8; i++) {
+    for (var i = 0; i < 100 && transport.statuses.length < 3; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
     analytics.dispose();
     // ignore: avoid_print
     print('collector statuses: ${transport.statuses}');
-    expect(transport.statuses, hasLength(8));
+    // The entry point alone, the visit, the experiment alone.
+    expect(transport.statuses, hasLength(3));
     expect(transport.statuses.every((s) => s >= 200 && s < 300), isTrue);
   });
 }
