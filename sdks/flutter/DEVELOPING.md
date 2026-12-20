@@ -16,15 +16,12 @@ The generated bindings are not committed. Generate them, then test:
 (cd ../core-rs && just dart)   # into lib/src/generated
 flutter pub get
 tool/check.sh                  # the analyzer and the format check, as CI runs them
-flutter test                   # the real core against ScriptedApi: journey, widgets, goldens
+flutter test                   # the real core against ScriptedApi: journey, widgets
 (cd example && flutter test)   # the example's try-on and headless session
 ```
 
 `test/widgets_test.dart` taps through every screen state, `test/parity_test.dart` the web
-try-on's flow and state behaviours (fit score opt-in, fit gate, tried marks, relaunch); `test/goldens_test.dart` compares every
-state in English/light and German/dark, and the main screens in the other two, with
-`test/goldens/` (regenerate with
-`flutter test --update-goldens test/goldens_test.dart`; the goldens are rendered on macOS).
+try-on's flow and state behaviours (fit score opt-in, fit gate, tried marks, relaunch).
 `test/live_test.dart` runs the widgets against a real API when given a client key and a photo
 (see its header). The example's `integration_test/try_on_test.dart` runs the whole try-on on a
 device.

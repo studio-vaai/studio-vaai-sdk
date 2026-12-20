@@ -18,7 +18,7 @@ final Uint8List resultPhoto = File('assets/guide-people-dark.webp').readAsBytesS
 
 /// Loads the package's bundled Inter (what apps get from its pubspec `fonts:`;
 /// the test engine loads no asset fonts by itself) and the Material icons, so
-/// goldens show the widgets' real text.
+/// the widgets lay out their real text.
 Future<void> loadFonts() async {
   Future<void> load(String family, List<String> files) async {
     final loader = FontLoader(family);

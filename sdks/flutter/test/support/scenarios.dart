@@ -100,7 +100,7 @@ Future<void> giveConsent(WidgetTester tester, Harness h) async {
   await tester.pump();
 }
 
-/// Every state the goldens and the comparison sheet show, by name.
+/// The flow's screen states, by name.
 final Map<String, Scenario> scenarios = {
   'intro': (tester, h) async {},
   'intro-validation': (tester, h) async {

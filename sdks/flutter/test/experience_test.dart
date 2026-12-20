@@ -4,6 +4,7 @@ import 'dart:io';
 // TryOnExperience without widgets: the real core's default flow, driven as
 // the widgets drive it, against ScriptedApi and scripted devices.
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
@@ -35,7 +36,24 @@ final class _Host implements TryOnRendererHost {
 /// The fixtures stay in the repository: the published package ships no test data.
 final _noFixtures = File('test/fixtures/guide.heic').existsSync() ? false : 'no test fixtures';
 
-void main() {
+/// Why a test that needs the platform to decode HEIC skips, or false where it
+/// can: ImageIO on iOS and macOS does, Linux's test engine has no decoder. It
+/// asks the decoder preparePhotoForUpload uses.
+Future<Object> _heicDecoderSkip() async {
+  if (_noFixtures case final String reason) return reason;
+  try {
+    final buffer = await ui.ImmutableBuffer.fromUint8List(
+      File('test/fixtures/guide.heic').readAsBytesSync(),
+    );
+    (await ui.ImageDescriptor.encoded(buffer)).dispose();
+    return false;
+  } catch (_) {
+    return 'this platform cannot decode HEIC';
+  }
+}
+
+Future<void> main() async {
+  final heicSkip = await _heicDecoderSkip();
   final consent = DataProcessingConsent(textHash: 'text');
   late ScriptedApi api;
   late StudioVaai sdk;
@@ -231,7 +249,7 @@ void main() {
     }
   });
 
-  test('a HEIC photo is decoded by the platform and uploaded as JPEG', skip: _noFixtures, () async {
+  test('a HEIC photo is decoded by the platform and uploaded as JPEG', skip: heicSkip, () async {
     // Our own artwork, saved as HEIC with macOS sips (test/fixtures/guide.heic).
     final heic = File('test/fixtures/guide.heic').readAsBytesSync();
     final prepared = await preparePhotoForUpload(heic, 'image/heic');
@@ -257,7 +275,7 @@ void main() {
     },
   );
 
-  test('a HEIC photo picked in the flow goes up as JPEG', skip: _noFixtures, () async {
+  test('a HEIC photo picked in the flow goes up as JPEG', skip: heicSkip, () async {
     devices
       ..photo = File('test/fixtures/guide.heic').readAsBytesSync()
       ..mimeType = 'image/heic';

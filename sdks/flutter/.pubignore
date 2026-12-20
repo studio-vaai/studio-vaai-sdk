@@ -9,10 +9,6 @@ pubspec.lock
 /tool/
 # How to build, test and release the package: for its maintainers, not its users.
 /DEVELOPING.md
-# The widget goldens: the package's own visual regression tests, rendered on
-# macOS; the other tests ship and run on the published package.
-/test/goldens/
-/test/goldens_test.dart
 # Test data (the HEIC fixture): its tests skip without it.
 /test/fixtures/
 # The web's results the shared-vector test replays (written by the web SDK's

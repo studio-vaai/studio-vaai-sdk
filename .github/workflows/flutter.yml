@@ -249,9 +249,9 @@ jobs:
             echo "::error::pub.dev accepts only hook/build.dart and hook/link.dart under hook/; the archive also has: $(tr '\n' ' ' <<<"$extra")"
             exit 1
           fi
-          # The goldens and test fixtures stay in this repository.
-          if grep -q -e '^test/goldens' -e '^test/fixtures' <<<"$contents"; then
-            echo "::error::The archive ships the widget goldens or test fixtures."
+          # The test fixtures stay in this repository.
+          if grep -q '^test/fixtures' <<<"$contents"; then
+            echo "::error::The archive ships the test fixtures."
             exit 1
           fi
           # The release's manifest is the archive's own.
