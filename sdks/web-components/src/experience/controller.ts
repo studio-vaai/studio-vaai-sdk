@@ -17,6 +17,7 @@ import type {
   ImageView,
   CartRequest,
   ExperienceEvent,
+  WaitThreshold,
 } from "@studio-vaai/core";
 import type { AnalyticsSource } from "@studio-vaai/core/analytics";
 import type { ProductDetails } from "@studio-vaai/core/api";
@@ -118,12 +119,14 @@ export interface TryOnExperienceAdapters {
     replaceImage: (expected: TryOnAsset, imageUrl: string) => void,
     restoreTryOns?: (tryOns: RestoredTryOn[]) => void,
   ): void;
-  /** Runs the job using the inputs captured by Rust. */
+  /**
+   * Runs the job using the inputs captured by Rust. Call `onWaited` when the job still runs at its
+   * slow threshold, and at its deadline before the completion its abort brings.
+   */
   runJob(
     job: Job,
     operation: OperationId,
-    onDeadline?: (work: "photo" | "try-on") => void,
-    onSlow?: (work: "photo" | "try-on") => void,
+    onWaited?: (threshold: WaitThreshold) => void,
   ): Outcome | Promise<Outcome>;
   applyDomainEffect(effect: Exclude<DomainEffect, InstanceType<typeof DomainEffect.Start>>): void;
   startDeviceEffect(
@@ -854,30 +857,19 @@ export class TryOnExperience implements AnalyticsSource {
       const domain = effect.inner.effect;
       if (DomainEffect.Start.instanceOf(domain)) {
         const { job, operation } = domain.inner;
-        const productId =
-          this.#view.productInstallation?.productId ?? this.#productDetails?.productId;
-        const reportTiming = (
-          type: "sv-try-on-operation-deadline" | "sv-try-on-operation-slow",
-          work: "photo" | "try-on",
-        ) => {
-          if (productId === undefined || this.#disposed) {
+        // The core hears of the wait as it hears of the result, and reports it as a fact.
+        const pending = this.adapters.runJob(job, operation, (threshold) => {
+          if (this.#disposed) {
             return;
           }
-          this.#publishEvent({
-            type,
-            detail: { productId, step: work === "photo" ? "photo-upload" : "try-on", work },
-          });
-        };
-        const pending = this.adapters.runJob(
-          job,
-          operation,
-          (work) => {
-            reportTiming("sv-try-on-operation-deadline", work);
-          },
-          (work) => {
-            reportTiming("sv-try-on-operation-slow", work);
-          },
-        );
+          try {
+            this.#commit(() => {
+              this.#session.waited(operation, threshold);
+            });
+          } catch (error) {
+            this.#fail(error);
+          }
+        });
         void this.#finish(pending, (outcome) => {
           try {
             this.#commit(() => {

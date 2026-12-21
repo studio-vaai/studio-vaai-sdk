@@ -5,9 +5,7 @@ import '../generated/state_machine.dart';
 /// One of the shopper's journey facts, as the web SDK's `sv-try-on-*` DOM
 /// events: the same [type] names and the same [detail] fields, projected
 /// from the core's [ExperienceEvent] exactly as the web components project
-/// it (`web-components/src/experience/event-projection.ts`), plus the
-/// timing facts the experience reports itself (`sv-try-on-operation-slow`,
-/// `sv-try-on-operation-deadline`).
+/// it (`web-components/src/experience/event-projection.ts`).
 ///
 /// [detail] always holds `productId` and `step` (`intro`, `camera`,
 /// `photo-upload`, `photo-rejected`, `height`, `variant-selection`,
@@ -174,6 +172,15 @@ TryOnExperienceEvent? tryOnExperienceEventOf(ExperienceEvent event, [FlowView? v
       return name == null ? null : of('sv-try-on-operation-uncertain', {'work': name});
     case TryOnUncertainExperienceFact():
       return of('sv-try-on-operation-uncertain', {'work': 'try-on'});
+    case OperationWaitedExperienceFact(:final work, :final threshold):
+      final name = work == WaitedWork.photo ? 'photo' : 'try-on';
+      return of(
+        threshold == WaitThreshold.slow
+            ? 'sv-try-on-operation-slow'
+            : 'sv-try-on-operation-deadline',
+        // The step of the work, not the one shown.
+        {'step': name == 'photo' ? 'photo-upload' : 'try-on', 'work': name},
+      );
     case DeviceRecoveryExperienceFact(event: final device):
       return switch (device) {
         PickerCancelledDeviceRecoveryEvent() => null,

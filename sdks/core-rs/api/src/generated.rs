@@ -4083,6 +4083,39 @@ impl crate::runtime::WireModel for PhotoSourceFailedEvent {
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct PhotoSubmittedEventData {
+    #[serde(rename = "source")]
+    pub source: AnalyticsPhotoSource,
+}
+
+impl crate::runtime::WireModel for PhotoSubmittedEventData {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[("source", AnalyticsPhotoSource::KNOWN)];
+}
+
+/// The shopper hands the photo over, and our check of it begins. Sent again for each new attempt.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct PhotoSubmittedEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "at", default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default))]
+    pub at: Option<i32>,
+    #[serde(rename = "data")]
+    pub data: PhotoSubmittedEventData,
+}
+
+impl crate::runtime::WireModel for PhotoSubmittedEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "photo-submitted")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct PhotoAcceptedEventData {
     #[serde(rename = "source", default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "uniffi", uniffi(default))]
@@ -4624,6 +4657,132 @@ impl crate::runtime::WireModel for OrderPlacedEvent {
     const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
+pub enum AnalyticsOperationTimingWork {
+    /// `photo`
+    Photo,
+    /// `try-on`
+    TryOn,
+    /// A value this client does not know yet.
+    Unknown { value: String },
+}
+
+impl AnalyticsOperationTimingWork {
+    /// The value on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Photo => "photo",
+            Self::TryOn => "try-on",
+            Self::Unknown { value } => value,
+        }
+    }
+
+    pub(crate) const KNOWN: &'static [&'static str] = &["photo", "try-on"];
+
+    pub fn from_wire(value: &str) -> Self {
+        match value {
+            "photo" => Self::Photo,
+            "try-on" => Self::TryOn,
+            other => Self::Unknown { value: other.to_owned() },
+        }
+    }
+}
+
+impl serde::Serialize for AnalyticsOperationTimingWork {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for AnalyticsOperationTimingWork {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = <std::borrow::Cow<'de, str>>::deserialize(deserializer)?;
+        Ok(Self::from_wire(&value))
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
+pub enum AnalyticsOperationTimingThreshold {
+    /// `slow`
+    Slow,
+    /// `deadline`
+    Deadline,
+    /// A value this client does not know yet.
+    Unknown { value: String },
+}
+
+impl AnalyticsOperationTimingThreshold {
+    /// The value on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Slow => "slow",
+            Self::Deadline => "deadline",
+            Self::Unknown { value } => value,
+        }
+    }
+
+    pub(crate) const KNOWN: &'static [&'static str] = &["slow", "deadline"];
+
+    pub fn from_wire(value: &str) -> Self {
+        match value {
+            "slow" => Self::Slow,
+            "deadline" => Self::Deadline,
+            other => Self::Unknown { value: other.to_owned() },
+        }
+    }
+}
+
+impl serde::Serialize for AnalyticsOperationTimingThreshold {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for AnalyticsOperationTimingThreshold {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = <std::borrow::Cow<'de, str>>::deserialize(deserializer)?;
+        Ok(Self::from_wire(&value))
+    }
+}
+
+/// An SDK timing: which work the shopper waits for, and which of the SDK's thresholds it passed.
+/// `slow`: still running after 10 s for a photo, 30 s for a try-on. `deadline`: given up after
+/// 90 s for a photo, 120 s for a try-on.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct AnalyticsOperationTiming {
+    #[serde(rename = "work")]
+    pub work: AnalyticsOperationTimingWork,
+    #[serde(rename = "threshold")]
+    pub threshold: AnalyticsOperationTimingThreshold,
+}
+
+impl crate::runtime::WireModel for AnalyticsOperationTiming {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[("work", AnalyticsOperationTimingWork::KNOWN), ("threshold", AnalyticsOperationTimingThreshold::KNOWN)];
+}
+
+/// A photo or a try-on passed one of the SDK's time thresholds while the shopper waited. The
+/// SDK sends it once, alone, when its timer fires.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct OperationTimingEvent {
+    /// UUID v4 created in memory when the event happens and kept with the event. Every message
+    /// that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+    /// store it on the device.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "data")]
+    pub data: AnalyticsOperationTiming,
+}
+
+impl crate::runtime::WireModel for OperationTimingEvent {
+    const CONSTANTS: &'static [(&'static str, &'static str)] = &[("name", "operation-timing")];
+    const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
+}
+
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum VisitEvent {
@@ -4637,6 +4796,7 @@ pub enum VisitEvent {
     PhotoSourceOpenedEvent { event: PhotoSourceOpenedEvent },
     PhotoSourceCancelledEvent { event: PhotoSourceCancelledEvent },
     PhotoSourceFailedEvent { event: PhotoSourceFailedEvent },
+    PhotoSubmittedEvent { event: PhotoSubmittedEvent },
     PhotoAcceptedEvent { event: PhotoAcceptedEvent },
     PhotoRejectedEvent { event: PhotoRejectedEvent },
     PhotoFailedEvent { event: PhotoFailedEvent },
@@ -4653,6 +4813,7 @@ pub enum VisitEvent {
     CartItemAddRequestedEvent { event: CartItemAddRequestedEvent },
     CartItemAddedEvent { event: CartItemAddedEvent },
     OrderPlacedEvent { event: OrderPlacedEvent },
+    OperationTimingEvent { event: OperationTimingEvent },
 }
 
 impl serde::Serialize for VisitEvent {
@@ -4668,6 +4829,7 @@ impl serde::Serialize for VisitEvent {
             Self::PhotoSourceOpenedEvent { event } => runtime::wire_value(event),
             Self::PhotoSourceCancelledEvent { event } => runtime::wire_value(event),
             Self::PhotoSourceFailedEvent { event } => runtime::wire_value(event),
+            Self::PhotoSubmittedEvent { event } => runtime::wire_value(event),
             Self::PhotoAcceptedEvent { event } => runtime::wire_value(event),
             Self::PhotoRejectedEvent { event } => runtime::wire_value(event),
             Self::PhotoFailedEvent { event } => runtime::wire_value(event),
@@ -4684,6 +4846,7 @@ impl serde::Serialize for VisitEvent {
             Self::CartItemAddRequestedEvent { event } => runtime::wire_value(event),
             Self::CartItemAddedEvent { event } => runtime::wire_value(event),
             Self::OrderPlacedEvent { event } => runtime::wire_value(event),
+            Self::OperationTimingEvent { event } => runtime::wire_value(event),
         }.map_err(serde::ser::Error::custom)?;
         serde::Serialize::serialize(&value, serializer)
     }
@@ -4703,6 +4866,7 @@ impl<'de> serde::Deserialize<'de> for VisitEvent {
             Some("photo-source-opened") => serde_json::from_value(value).map(|event| Self::PhotoSourceOpenedEvent { event }).map_err(serde::de::Error::custom),
             Some("photo-source-cancelled") => serde_json::from_value(value).map(|event| Self::PhotoSourceCancelledEvent { event }).map_err(serde::de::Error::custom),
             Some("photo-source-failed") => serde_json::from_value(value).map(|event| Self::PhotoSourceFailedEvent { event }).map_err(serde::de::Error::custom),
+            Some("photo-submitted") => serde_json::from_value(value).map(|event| Self::PhotoSubmittedEvent { event }).map_err(serde::de::Error::custom),
             Some("photo-accepted") => serde_json::from_value(value).map(|event| Self::PhotoAcceptedEvent { event }).map_err(serde::de::Error::custom),
             Some("photo-rejected") => serde_json::from_value(value).map(|event| Self::PhotoRejectedEvent { event }).map_err(serde::de::Error::custom),
             Some("photo-failed") => serde_json::from_value(value).map(|event| Self::PhotoFailedEvent { event }).map_err(serde::de::Error::custom),
@@ -4719,6 +4883,7 @@ impl<'de> serde::Deserialize<'de> for VisitEvent {
             Some("cart-item-add-requested") => serde_json::from_value(value).map(|event| Self::CartItemAddRequestedEvent { event }).map_err(serde::de::Error::custom),
             Some("cart-item-added") => serde_json::from_value(value).map(|event| Self::CartItemAddedEvent { event }).map_err(serde::de::Error::custom),
             Some("order-placed") => serde_json::from_value(value).map(|event| Self::OrderPlacedEvent { event }).map_err(serde::de::Error::custom),
+            Some("operation-timing") => serde_json::from_value(value).map(|event| Self::OperationTimingEvent { event }).map_err(serde::de::Error::custom),
             _ => Err(serde::de::Error::custom("unknown event name")),
         }
     }
@@ -4750,7 +4915,7 @@ pub struct VisitMessage {
     /// full visit still takes its `view-closed`. The page keeps room for it within both limits.
     ///
     /// Without `id`: events without `at`, only `entrypoint-shown`, `experiment-assigned`,
-    /// `cart-item-added` and `order-placed`.
+    /// `operation-timing`, `cart-item-added` and `order-placed`.
     #[serde(rename = "events")]
     pub events: Vec<VisitEvent>,
 }

@@ -64,6 +64,7 @@ One visit at a time: none, open (the try-on shows), or closed (the try-on closed
 - **Closed**: each later event joins the visit, which goes out again at once.
 - **A cart item or order**: joins the visit of its product while the visit can take it, and goes alone otherwise. Without a size, it is not sent.
 - **The entry point and the experiment**: always alone.
+- **A wait**: an `OperationWaited` fact (the host's timer for a photo or a try-on passed `slow` or `deadline`, and the host told the core) becomes `operation-timing`, always alone and once, never in the visit. A visit repeats its events in every message, so the collector could not count it at intake; sent alone, it arrives once and feeds the client timing alerts.
 - **Hidden**: the visit goes out if it grew.
 - **Dispose**: the visit goes out if it grew; then nothing more.
 - **Off**: one rule, before all of the above: any input while analytics is off drops the visit and sends nothing; `Dispose` still ends in disposed.
@@ -76,6 +77,7 @@ A visit takes at most 256 events and is sent for at most four hours; past that i
 | `Journey::Closed`                                                       | `view-closed`                                                 |
 | `Journey::StepChanged` to the introduction, height or variant selection | `intro-shown`, `height-step-shown`, `variant-selection-shown` |
 | `Journey::PhotoSourceStarted`, `PhotoSourceCancelled`                   | `photo-source-opened`, `photo-source-cancelled`               |
+| `Journey::PhotoProcessing` (the photo goes to our check, each attempt)  | `photo-submitted`                                             |
 | `Journey::VariantChanged`                                               | `variant-changed`                                             |
 | `Journey::ImagePresented`                                               | `try-on-result-shown`                                         |
 | `ConsentGranted`                                                        | `consent-granted`                                             |
@@ -86,8 +88,11 @@ A visit takes at most 256 events and is sent for at most four hours; past that i
 | `DeviceRecovery`, except a cancelled picker                             | `photo-source-failed`                                         |
 | `TryOnStarted`, `TryOnRefused`, `TryOnFailed`                           | `try-on-started`, `try-on-refused`, `try-on-failed`           |
 | `TryOnUncertain`                                                        | `try-on-failed`, `unknown-outcome`                            |
+| `OperationWaited`                                                       | `operation-timing`, alone                                     |
 | `AddToCartRequested`                                                    | `cart-item-add-requested`                                     |
 | `SizesEvaluated`                                                        | `sizes-evaluated`                                             |
+
+A failure or unknown outcome of work whose deadline the host reported (the fact's `timed_out`) has the reason `timeout` instead.
 
 An unknown outcome can still settle later in the same opening: the visit then holds both, such as `try-on-failed` with `unknown-outcome` and then `try-on-result-shown`, as `height-failed` with `unknown-outcome` and then `height-set`.
 

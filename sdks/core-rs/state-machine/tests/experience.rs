@@ -1587,13 +1587,152 @@ fn an_uncertain_requested_try_on_names_its_variant_and_can_still_settle() {
         .collect();
     assert_eq!(
         uncertain,
-        vec![ExperienceFact::TryOnUncertain { variant_id }]
+        vec![ExperienceFact::TryOnUncertain {
+            variant_id,
+            timed_out: false
+        }]
     );
     finish_render(&f, operation, "M");
     assert!(experience_facts(&f.driver).iter().any(|fact| matches!(
         fact,
         ExperienceFact::TryOnResolved { variant_id: v, .. } if *v == variant_id
     )));
+}
+
+/// A shopper's try-on the host reports waiting on: one fact per threshold,
+/// with its work, then how the abort ends it.
+fn waited_try_on(
+    outcome: Outcome,
+) -> Vec<state_machine::runtime::experience_events::ExperienceFact> {
+    let f = Fixture::ready();
+    f.flow
+        .dispatch(PresentationAction::RequestTryOn.into())
+        .unwrap();
+    let operation = render_effect(&f.driver);
+    experience_facts(&f.driver);
+    for threshold in [WaitThreshold::Slow, WaitThreshold::Deadline] {
+        f.session.waited(operation, threshold).unwrap();
+    }
+    assert_eq!(
+        f.session.snapshot().unwrap().timed_out_operations,
+        vec![operation]
+    );
+    f.session
+        .complete(Completion { operation, outcome })
+        .unwrap();
+    experience_facts(&f.driver)
+}
+
+#[test]
+fn a_try_on_past_its_deadline_fails_as_a_timeout() {
+    use state_machine::runtime::experience_events::ExperienceFact;
+    let waited = |threshold| ExperienceFact::OperationWaited {
+        work: WaitedWork::TryOn,
+        threshold,
+    };
+    let unknown = waited_try_on(Outcome::Unknown);
+    assert_eq!(
+        unknown[..2],
+        [waited(WaitThreshold::Slow), waited(WaitThreshold::Deadline)]
+    );
+    assert!(unknown.iter().any(|fact| matches!(
+        fact,
+        ExperienceFact::TryOnUncertain {
+            timed_out: true,
+            ..
+        }
+    )));
+    let failed = waited_try_on(Outcome::Failed {
+        error: BackendError::Unavailable,
+    });
+    assert!(failed.iter().any(|fact| matches!(
+        fact,
+        ExperienceFact::TryOnFailed {
+            timed_out: true,
+            ..
+        }
+    )));
+    // A result that still came is no timeout.
+    let rendered = waited_try_on(
+        TryOnOutcome::Created {
+            try_on_id: id("M"),
+            image_url: "https://example.invalid/M".into(),
+        }
+        .into(),
+    );
+    assert!(
+        rendered
+            .iter()
+            .any(|fact| matches!(fact, ExperienceFact::TryOnRendered { .. }))
+    );
+    assert!(!rendered.iter().any(|fact| matches!(
+        fact,
+        ExperienceFact::TryOnFailed { .. } | ExperienceFact::TryOnUncertain { .. }
+    )));
+}
+
+#[test]
+fn a_photo_past_its_deadline_fails_as_a_timeout_and_only_then() {
+    use state_machine::runtime::experience_events::ExperienceFact;
+    for deadline in [false, true] {
+        let f = Fixture::ready();
+        replace_with_library(&f);
+        let token = picker_token(&f.flow.view().unwrap());
+        f.flow
+            .complete_device(
+                PickerEvent::Selected {
+                    token,
+                    media: id("late"),
+                }
+                .into(),
+            )
+            .unwrap();
+        let Some(NewPhoto {
+            status: NewPhotoStatus::Processing { operation },
+            ..
+        }) = f
+            .flow
+            .view()
+            .unwrap()
+            .photo_change
+            .and_then(|c| c.new_photo)
+        else {
+            panic!("the new photo is not being processed");
+        };
+        experience_facts(&f.driver);
+        f.session.waited(operation, WaitThreshold::Slow).unwrap();
+        if deadline {
+            f.session
+                .waited(operation, WaitThreshold::Deadline)
+                .unwrap();
+        }
+        f.session
+            .complete(Completion {
+                operation,
+                outcome: Outcome::Failed {
+                    error: BackendError::Unavailable,
+                },
+            })
+            .unwrap();
+        let facts = experience_facts(&f.driver);
+        assert_eq!(
+            facts[0],
+            ExperienceFact::OperationWaited {
+                work: WaitedWork::Photo,
+                threshold: WaitThreshold::Slow,
+            }
+        );
+        assert!(
+            facts.iter().any(|fact| matches!(
+                fact,
+                ExperienceFact::Photo {
+                    event: PhotoEvent::Failed { .. },
+                    timed_out,
+                } if *timed_out == deadline
+            )),
+            "{facts:?}"
+        );
+    }
 }
 
 /// `flow_config`, with the size axis the picker recommends a size on.

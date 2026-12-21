@@ -168,8 +168,7 @@ final class TryOnExperience extends ChangeNotifier implements AnalyticsSource {
   @override
   Stream<ExperienceEvent> get events => _events.stream;
 
-  /// The same journey as the web's `sv-try-on-*` DOM events ([TryOnExperienceEvent]),
-  /// with the web's operation timing.
+  /// The same journey as the web's `sv-try-on-*` DOM events ([TryOnExperienceEvent]).
   Stream<TryOnExperienceEvent> get tryOnEvents => _tryOnEvents.stream;
 
   void _publish(ExperienceEvent event) {
@@ -614,41 +613,27 @@ final class TryOnExperience extends ChangeNotifier implements AnalyticsSource {
   }
 
   Future<void> _runJob(OperationId operation, Job job) async {
-    // As the web: a photo slower than 10 s or a try-on slower than 30 s is
-    // reported, and one still running at the core's budget missed its deadline.
-    final work = switch (job) {
-      PhotoJobVariant() => 'photo',
-      TryOnJobVariant() => 'try-on',
-      _ => null,
-    };
-    final timers = <Timer>{};
-    void report(String type) {
-      final productId = _view.productInstallation?.productId ?? _productDetails?.productId;
-      if (_disposed || productId == null || work == null) return;
-      _tryOnEvents.add(
-        TryOnExperienceEvent(type, {
-          'productId': productId,
-          'step': work == 'photo' ? 'photo-upload' : 'try-on',
-          'work': work,
-        }),
-      );
+    // As the web: the core sets the job's slow threshold and its deadline,
+    // and hears of each it still runs at, as it hears of the result. The
+    // deadline's timer starts before the job's transport budget, so it
+    // fires before the completion that budget's timeout brings.
+    void waited(WaitThreshold threshold) {
+      if (_disposed) return;
+      try {
+        _commit(() => _session.waited(operation: operation, threshold: threshold));
+      } catch (error, stack) {
+        _fail(error, stack);
+      }
     }
 
-    if (work != null) {
-      timers
-        ..add(
-          Timer(
-            Duration(seconds: work == 'photo' ? 10 : 30),
-            () => report('sv-try-on-operation-slow'),
-          ),
-        )
-        ..add(
-          Timer(
-            Duration(milliseconds: core.experienceJobTimeoutMs(job: job)),
-            () => report('sv-try-on-operation-deadline'),
-          ),
-        );
-    }
+    final slow = core.experienceJobSlowMs(job: job);
+    final timers = <Timer>{
+      if (slow != null) Timer(Duration(milliseconds: slow), () => waited(WaitThreshold.slow)),
+      Timer(
+        Duration(milliseconds: core.experienceJobTimeoutMs(job: job)),
+        () => waited(WaitThreshold.deadline),
+      ),
+    };
     _jobTimers.addAll(timers);
     final Outcome outcome;
     try {

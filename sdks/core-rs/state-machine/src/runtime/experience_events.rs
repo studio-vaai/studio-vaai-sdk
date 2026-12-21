@@ -5,7 +5,8 @@ use crate::{
     FlowEvent, FlowView, ForeignIds, JourneyEvent, JourneyStep, OperationId, PhotoEvent,
     PresentationEvent, ProductId, RefusalReason, SelectionEvent, SessionEvent,
     SizeRecommendationEvent, TryOnEvent, TryOnId, TryOnRequestFailure, TryOnRequestId,
-    TryOnRequestOrigin, TryOnRequestStatus, UncertainWork, Variant, VariantId,
+    TryOnRequestOrigin, TryOnRequestStatus, UncertainWork, Variant, VariantId, WaitThreshold,
+    WaitedWork,
 };
 
 #[derive(Clone, Debug, PartialEq)]
@@ -28,14 +29,27 @@ pub enum ExperienceFact {
     },
     Photo {
         event: PhotoEvent,
+        /// The photo's check had passed its deadline: only a failure can.
+        timed_out: bool,
     },
     Height {
         event: BodyEvent,
+        /// The height's write had passed its deadline: only a failure can.
+        timed_out: bool,
     },
     /// The outcome of photo or height work became unknown. It can still
     /// settle later, as the work's own fact.
     OperationUncertain {
         work: UncertainWork,
+        /// The work had passed its deadline.
+        timed_out: bool,
+    },
+    /// A photo's check or a try-on's render still ran at a threshold of
+    /// the shopper's wait: once per threshold and operation, for the
+    /// shopper's try-ons and the background's alike.
+    OperationWaited {
+        work: WaitedWork,
+        threshold: WaitThreshold,
     },
     DeviceRecovery {
         event: DeviceRecoveryEvent,
@@ -72,12 +86,16 @@ pub enum ExperienceFact {
         request_id: TryOnRequestId,
         variant_id: VariantId,
         failure: TryOnRequestFailure,
+        /// The try-on being created for it had passed its deadline.
+        timed_out: bool,
     },
     /// The outcome of the try-on a shopper's request waits for became
     /// unknown: once per try-on. It can still settle later, as
     /// `TryOnResolved` or `TryOnFailed`.
     TryOnUncertain {
         variant_id: VariantId,
+        /// The try-on had passed its deadline.
+        timed_out: bool,
     },
     /// The shopper let go of a try-on before it was shown. One detached
     /// while rendering can still report `TryOnResolved` later.
@@ -152,11 +170,15 @@ pub(super) fn committed(
                     event: DomainEvent::Photo { event },
                 } => ExperienceFact::Photo {
                     event: event.clone(),
+                    timed_out: matches!(event, PhotoEvent::Failed { operation, .. }
+                        if timed_out(before, *operation)),
                 },
                 Effect::DomainEvent {
                     event: DomainEvent::Body { event },
                 } => ExperienceFact::Height {
                     event: event.clone(),
+                    timed_out: matches!(event, BodyEvent::SetHeightFailed { operation, .. }
+                        if timed_out(before, *operation)),
                 },
                 Effect::DomainEvent {
                     event:
@@ -166,20 +188,39 @@ pub(super) fn committed(
                             ..
                         },
                 } => {
-                    let (product, fact) = try_on_uncertain(after, *operation)?;
+                    let (product, fact) =
+                        try_on_uncertain(after, *operation, timed_out(before, *operation))?;
                     product_id = product;
                     fact
                 }
                 Effect::DomainEvent {
                     event:
                         DomainEvent::OperationUncertain {
+                            operation,
                             work,
                             product_id: affected,
-                            ..
                         },
                 } if matches!(work, UncertainWork::Photo | UncertainWork::Height) => {
                     product_id = affected.unwrap_or(product_id);
-                    ExperienceFact::OperationUncertain { work: *work }
+                    ExperienceFact::OperationUncertain {
+                        work: *work,
+                        timed_out: timed_out(before, *operation),
+                    }
+                }
+                Effect::DomainEvent {
+                    event:
+                        DomainEvent::OperationWaited {
+                            work,
+                            threshold,
+                            product_id: affected,
+                            ..
+                        },
+                } => {
+                    product_id = affected.unwrap_or(product_id);
+                    ExperienceFact::OperationWaited {
+                        work: *work,
+                        threshold: *threshold,
+                    }
                 }
                 Effect::DomainEvent {
                     event:
@@ -204,7 +245,7 @@ pub(super) fn committed(
                 Effect::DomainEvent {
                     event: DomainEvent::TryOn { event },
                 } => {
-                    let (product, fact) = try_on_event(event)?;
+                    let (product, fact) = try_on_event(before, event)?;
                     product_id = product;
                     fact
                 }
@@ -369,6 +410,7 @@ fn try_on_started(
 fn try_on_uncertain(
     after: &FlowView,
     operation: OperationId,
+    timed_out: bool,
 ) -> Option<(ProductId, ExperienceFact)> {
     let running = TryOnRequestStatus::Running { operation };
     let request = after
@@ -380,11 +422,18 @@ fn try_on_uncertain(
         request.product_id,
         ExperienceFact::TryOnUncertain {
             variant_id: request.variant_id,
+            timed_out,
         },
     ))
 }
 
-fn try_on_event(event: &TryOnEvent) -> Option<(ProductId, ExperienceFact)> {
+/// Whether the operation had passed its deadline before this commit: a
+/// failure or unknown outcome it ends with is a timeout.
+fn timed_out(before: &FlowView, operation: OperationId) -> bool {
+    before.domain.timed_out_operations.contains(&operation)
+}
+
+fn try_on_event(before: &FlowView, event: &TryOnEvent) -> Option<(ProductId, ExperienceFact)> {
     match event {
         TryOnEvent::Created {
             product_id, try_on, ..
@@ -436,6 +485,12 @@ fn try_on_event(event: &TryOnEvent) -> Option<(ProductId, ExperienceFact)> {
                     request_id,
                     variant_id,
                     failure,
+                    // The operation that was creating its try-on, if one was.
+                    timed_out: before.domain.try_on_requests.iter().any(|request| {
+                        request.id == request_id
+                            && matches!(request.status, TryOnRequestStatus::Running { operation }
+                                if timed_out(before, operation))
+                    }),
                 },
             };
             Some((context.product_id, fact))

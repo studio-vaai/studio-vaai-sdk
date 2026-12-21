@@ -9,15 +9,17 @@
 use std::collections::BTreeMap;
 
 use api::{
-    AnalyticsFailureReason, AnalyticsPhotoSource, AnalyticsProductSize, AnalyticsVariant,
+    AnalyticsFailureReason, AnalyticsOperationTiming, AnalyticsOperationTimingThreshold,
+    AnalyticsOperationTimingWork, AnalyticsPhotoSource, AnalyticsProductSize, AnalyticsVariant,
     AnalyticsViewStep, CartItemAddRequestedEvent, CartItemAddedEvent, ConsentGrantedEvent,
     EntrypointShownEvent, EntrypointShownEventData, ExperimentAssignedEvent,
     ExperimentAssignedEventData, ExperimentAssignedEventDataVariant, HeightFailedEvent,
-    HeightFailedEventData, HeightSetEvent, HeightStepShownEvent, IntroShownEvent, OrderPlacedEvent,
-    PhotoAcceptedEvent, PhotoAcceptedEventData, PhotoFailedEvent, PhotoFailedEventData,
-    PhotoRejectedEvent, PhotoRejectedEventData, PhotoSourceCancelledEvent,
-    PhotoSourceCancelledEventData, PhotoSourceFailedEvent, PhotoSourceFailedEventData,
-    PhotoSourceOpenedEvent, PhotoSourceOpenedEventData, SessionFailedEvent, SessionFailedEventData,
+    HeightFailedEventData, HeightSetEvent, HeightStepShownEvent, IntroShownEvent,
+    OperationTimingEvent, OrderPlacedEvent, PhotoAcceptedEvent, PhotoAcceptedEventData,
+    PhotoFailedEvent, PhotoFailedEventData, PhotoRejectedEvent, PhotoRejectedEventData,
+    PhotoSourceCancelledEvent, PhotoSourceCancelledEventData, PhotoSourceFailedEvent,
+    PhotoSourceFailedEventData, PhotoSourceOpenedEvent, PhotoSourceOpenedEventData,
+    PhotoSubmittedEvent, PhotoSubmittedEventData, SessionFailedEvent, SessionFailedEventData,
     SizesEvaluatedEvent, SizesEvaluatedEventData, TryOnFailedEvent, TryOnFailedEventData,
     TryOnRefusedEvent, TryOnRefusedEventData, TryOnResultShownEvent, TryOnStartedEvent,
     TryOnStartedEventData, TryOnStartedEventDataOrigin, VariantChangedEvent,
@@ -28,7 +30,7 @@ use state_machine::runtime::experience_events::{ExperienceEvent, ExperienceFact}
 use state_machine::{
     AxisKey, BodyEvent, DeviceRecoveryEvent, ForeignIds, JourneyEvent, JourneyStep,
     MonotonicMillis, PhotoEvent, PhotoSource, ProductId, TryOnRequestOrigin, UncertainWork,
-    VariantId,
+    VariantId, WaitThreshold, WaitedWork,
 };
 use uuid::Uuid;
 
@@ -365,7 +367,16 @@ impl Visit {
                         },
                     }
                 }
-                JourneyEvent::PhotoProcessing { .. } => return None,
+                // The photo goes to our check; sent again for each attempt.
+                JourneyEvent::PhotoProcessing { source } => VisitEvent::PhotoSubmittedEvent {
+                    event: PhotoSubmittedEvent {
+                        id,
+                        at,
+                        data: PhotoSubmittedEventData {
+                            source: photo_source(*source),
+                        },
+                    },
+                },
                 JourneyEvent::VariantChanged { variant_id, .. } => {
                     VisitEvent::VariantChangedEvent {
                         event: VariantChangedEvent {
@@ -395,7 +406,7 @@ impl Visit {
                     },
                 },
             },
-            ExperienceFact::Photo { event } => match event {
+            ExperienceFact::Photo { event, timed_out } => match event {
                 PhotoEvent::Committed { photo, .. } => VisitEvent::PhotoAcceptedEvent {
                     event: PhotoAcceptedEvent {
                         id,
@@ -414,23 +425,29 @@ impl Visit {
                         }),
                     },
                 },
-                PhotoEvent::Failed { .. } => photo_failed(id, at, AnalyticsFailureReason::Error),
+                PhotoEvent::Failed { .. } => {
+                    photo_failed(id, at, reason(*timed_out, AnalyticsFailureReason::Error))
+                }
             },
-            ExperienceFact::Height { event } => match event {
+            ExperienceFact::Height { event, timed_out } => match event {
                 BodyEvent::HeightSet { .. } => VisitEvent::HeightSetEvent {
                     event: HeightSetEvent { id, at },
                 },
                 BodyEvent::SetHeightFailed { .. } => {
-                    height_failed(id, at, AnalyticsFailureReason::Error)
+                    height_failed(id, at, reason(*timed_out, AnalyticsFailureReason::Error))
                 }
             },
-            ExperienceFact::OperationUncertain { work } => match work {
-                UncertainWork::Photo => {
-                    photo_failed(id, at, AnalyticsFailureReason::UnknownOutcome)
-                }
-                UncertainWork::Height => {
-                    height_failed(id, at, AnalyticsFailureReason::UnknownOutcome)
-                }
+            ExperienceFact::OperationUncertain { work, timed_out } => match work {
+                UncertainWork::Photo => photo_failed(
+                    id,
+                    at,
+                    reason(*timed_out, AnalyticsFailureReason::UnknownOutcome),
+                ),
+                UncertainWork::Height => height_failed(
+                    id,
+                    at,
+                    reason(*timed_out, AnalyticsFailureReason::UnknownOutcome),
+                ),
                 // A requested try-on's is `TryOnUncertain`, which names its
                 // variant; a background try-on is no shopper's.
                 UncertainWork::RequestedTryOn
@@ -459,6 +476,8 @@ impl Visit {
             // The request names the variant for later facts; the start, the
             // refusal or the failure is what a visit records.
             ExperienceFact::TryOnRequested { .. } => return None,
+            // Sent alone, never in the visit: `experience` sends it.
+            ExperienceFact::OperationWaited { .. } => return None,
             // Only a new try-on: none for a request answered from earlier
             // try-ons.
             ExperienceFact::TryOnStarted {
@@ -507,7 +526,11 @@ impl Visit {
                     },
                 }
             }
-            ExperienceFact::TryOnFailed { variant_id, .. } => {
+            ExperienceFact::TryOnFailed {
+                variant_id,
+                timed_out,
+                ..
+            } => {
                 let AnalyticsVariant {
                     variant_id,
                     size,
@@ -521,13 +544,16 @@ impl Visit {
                             variant_id,
                             size,
                             length,
-                            reason: AnalyticsFailureReason::Error,
+                            reason: reason(*timed_out, AnalyticsFailureReason::Error),
                         },
                     },
                 }
             }
             // Its outcome is unknown; it can still end as shown or failed.
-            ExperienceFact::TryOnUncertain { variant_id } => {
+            ExperienceFact::TryOnUncertain {
+                variant_id,
+                timed_out,
+            } => {
                 let AnalyticsVariant {
                     variant_id,
                     size,
@@ -541,7 +567,7 @@ impl Visit {
                             variant_id,
                             size,
                             length,
-                            reason: AnalyticsFailureReason::UnknownOutcome,
+                            reason: reason(*timed_out, AnalyticsFailureReason::UnknownOutcome),
                         },
                     },
                 }
@@ -586,6 +612,35 @@ impl Visit {
                 }
             }
         })
+    }
+}
+
+/// Why work failed or became unknown: a timeout once its deadline passed,
+/// whatever the abort made of it; otherwise `otherwise`.
+fn reason(timed_out: bool, otherwise: AnalyticsFailureReason) -> AnalyticsFailureReason {
+    if timed_out {
+        AnalyticsFailureReason::Timeout
+    } else {
+        otherwise
+    }
+}
+
+/// The standalone event for a wait past one of its thresholds.
+fn operation_timing(id: RandomId, work: WaitedWork, threshold: WaitThreshold) -> VisitEvent {
+    VisitEvent::OperationTimingEvent {
+        event: OperationTimingEvent {
+            id: id.0.to_string(),
+            data: AnalyticsOperationTiming {
+                work: match work {
+                    WaitedWork::Photo => AnalyticsOperationTimingWork::Photo,
+                    WaitedWork::TryOn => AnalyticsOperationTimingWork::TryOn,
+                },
+                threshold: match threshold {
+                    WaitThreshold::Slow => AnalyticsOperationTimingThreshold::Slow,
+                    WaitThreshold::Deadline => AnalyticsOperationTimingThreshold::Deadline,
+                },
+            },
+        },
     }
 }
 
@@ -718,6 +773,15 @@ impl Analytics {
         } = &event.fact
         {
             self.open(event.product_id, entry.entry.as_deref(), now, ids, out);
+            return;
+        }
+        // Always alone, once, whether or not a visit is open: the visit
+        // repeats its events in every message, so a count at intake would
+        // count it again.
+        if let ExperienceFact::OperationWaited { work, threshold } = event.fact {
+            if let Some(id) = ids.event {
+                out.push(alone(operation_timing(id, work, threshold)));
+            }
             return;
         }
         let Some(visit) = self.visit_mut() else {

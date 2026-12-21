@@ -251,6 +251,26 @@ components:
       minLength: 1
       maxLength: 64
       pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]*$
+    AnalyticsOperationTiming:
+      type: object
+      required:
+        - work
+        - threshold
+      properties:
+        work:
+          type: string
+          enum:
+            - photo
+            - try-on
+        threshold:
+          type: string
+          enum:
+            - slow
+            - deadline
+      description: |-
+        An SDK timing: which work the shopper waits for, and which of the SDK's thresholds it passed.
+        `slow`: still running after 10 s for a photo, 30 s for a try-on. `deadline`: given up after
+        90 s for a photo, 120 s for a try-on.
     AnalyticsPhotoSource:
       type: string
       enum:
@@ -1040,6 +1060,31 @@ components:
       description: The intro screen appears.
       x-event-scope: visit
       x-event-group: Intro and session
+    OperationTimingEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - operation-timing
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
+        data:
+          $ref: '#/components/schemas/AnalyticsOperationTiming'
+      description: |-
+        A photo or a try-on passed one of the SDK's time thresholds while the shopper waited. The
+        SDK sends it once, alone, when its timer fires.
+      x-event-scope: standalone
+      x-event-group: Timing
     OrderPlaced:
       type: object
       required:
@@ -1283,6 +1328,36 @@ components:
           required:
             - source
       description: The shopper chooses the camera or the photo library.
+      x-event-scope: visit
+      x-event-group: Photo
+    PhotoSubmittedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - photo-submitted
+        id:
+          type: string
+          format: uuid
+          description: |-
+            UUID v4 created in memory when the event happens and kept with the event. Every message
+            that holds the event sends the same `id`; events with the same `id` are deduplicated. Never
+            store it on the device.
+        at:
+          $ref: '#/components/schemas/AnalyticsVisitSeconds'
+        data:
+          type: object
+          properties:
+            source:
+              $ref: '#/components/schemas/AnalyticsPhotoSource'
+          required:
+            - source
+      description: The shopper hands the photo over, and our check of it begins. Sent again for each new attempt.
       x-event-scope: visit
       x-event-group: Photo
     SessionFailedEvent:
@@ -1776,6 +1851,7 @@ components:
         - $ref: '#/components/schemas/PhotoSourceOpenedEvent'
         - $ref: '#/components/schemas/PhotoSourceCancelledEvent'
         - $ref: '#/components/schemas/PhotoSourceFailedEvent'
+        - $ref: '#/components/schemas/PhotoSubmittedEvent'
         - $ref: '#/components/schemas/PhotoAcceptedEvent'
         - $ref: '#/components/schemas/PhotoRejectedEvent'
         - $ref: '#/components/schemas/PhotoFailedEvent'
@@ -1792,6 +1868,7 @@ components:
         - $ref: '#/components/schemas/CartItemAddRequestedEvent'
         - $ref: '#/components/schemas/CartItemAddedEvent'
         - $ref: '#/components/schemas/OrderPlacedEvent'
+        - $ref: '#/components/schemas/OperationTimingEvent'
       description: One event of a visit, or one event sent alone.
     VisitMessage:
       type: object
@@ -1828,7 +1905,7 @@ components:
             full visit still takes its `view-closed`. The page keeps room for it within both limits.
 
             Without `id`: events without `at`, only `entrypoint-shown`, `experiment-assigned`,
-            `cart-item-added` and `order-placed`.
+            `operation-timing`, `cart-item-added` and `order-placed`.
       description: |-
         A visit: every event of one opening of the widget, with the visit's `id` and `age`. Or events
         that belong to no visit, without `id` and `age`.

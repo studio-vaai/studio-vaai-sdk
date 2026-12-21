@@ -32,6 +32,33 @@ pub enum DomainInput {
     Command(DomainCommand),
     /// An operation's outcome.
     Completion(Completion),
+    /// An operation still running at a threshold of the shopper's wait.
+    Waited {
+        operation: OperationId,
+        threshold: WaitThreshold,
+    },
+}
+
+/// A threshold of the shopper's wait for an operation, as the host's timers
+/// measure it. The SDK core sets both, per job: `experience_job_slow_ms`
+/// and `experience_job_timeout_ms`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
+pub enum WaitThreshold {
+    /// Still running at the job's slow threshold: the shopper waits long.
+    Slow,
+    /// Still running at the job's deadline: the host gives up on it, and
+    /// its outcome is what the abort makes of it.
+    Deadline,
+}
+
+/// The work whose wait is reported: a photo's check or a try-on's render,
+/// for the shopper or in the background.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
+pub enum WaitedWork {
+    Photo,
+    TryOn,
 }
 
 /// What a client asks of the domain, by concern.
@@ -276,6 +303,14 @@ pub enum DomainEvent {
         work: UncertainWork,
         product_id: Option<ProductId>,
     },
+    /// A photo or try-on operation was still running at a threshold of the
+    /// shopper's wait, as its host reported.
+    OperationWaited {
+        operation: OperationId,
+        work: WaitedWork,
+        threshold: WaitThreshold,
+        product_id: Option<ProductId>,
+    },
 }
 
 /// Everything one domain input produced, in order.
@@ -346,6 +381,9 @@ pub struct DomainSnapshot {
     pub uncertain_try_on: bool,
     /// Operations whose result is still unknown, even if the flow moved on.
     pub uncertain_operations: Vec<OperationId>,
+    /// Outstanding operations whose host reported their deadline passed:
+    /// how they end is a timeout.
+    pub timed_out_operations: Vec<OperationId>,
 }
 
 /// Each concern's enum wraps into its sum, so callers can write

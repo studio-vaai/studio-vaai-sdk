@@ -74,6 +74,13 @@ impl DomainEngine {
         let result = match input {
             DomainInput::Command(command) => next.command(command, &mut output),
             DomainInput::Completion(completion) => next.complete(completion, &mut output),
+            DomainInput::Waited {
+                operation,
+                threshold,
+            } => {
+                next.waited(operation, threshold, &mut output);
+                Ok(())
+            }
         }
         .and_then(|()| next.drive(&mut output));
         let receipt = |disposition| DomainOutput {
@@ -138,6 +145,12 @@ impl DomainEngine {
                 .filter(|operation| operation.status == OperationStatus::Uncertain)
                 .map(|operation| operation.id)
                 .collect(),
+            timed_out_operations: self
+                .operations
+                .iter()
+                .filter(|operation| operation.timed_out)
+                .map(|operation| operation.id)
+                .collect(),
             uncertain_try_on: self.operations.iter().any(|operation| {
                 operation.status == OperationStatus::Uncertain
                     && matches!(operation.job, Job::TryOn { .. })
@@ -163,6 +176,39 @@ impl DomainEngine {
             }
             DomainCommand::TryOn { command } => self.try_on_command(command, output),
         }
+    }
+
+    /// Notes that an operation still runs at a threshold of the shopper's
+    /// wait. Only one whose effect is out counts; any other, finished,
+    /// retired or still queued, is ignored. Its outcome stays the host's
+    /// to report, and is handled as before; a deadline only names how it
+    /// ends.
+    fn waited(
+        &mut self,
+        operation: OperationId,
+        threshold: WaitThreshold,
+        output: &mut DomainOutput,
+    ) {
+        let Some(op) = self.operations.get_mut(operation) else {
+            return;
+        };
+        if op.status == OperationStatus::Queued {
+            return;
+        }
+        if threshold == WaitThreshold::Deadline {
+            op.timed_out = true;
+        }
+        let work = match op.job {
+            Job::Photo { .. } => WaitedWork::Photo,
+            Job::TryOn { .. } => WaitedWork::TryOn,
+            _ => return,
+        };
+        output.events.push(DomainEvent::OperationWaited {
+            operation,
+            work,
+            threshold,
+            product_id: op.product_id,
+        });
     }
 
     /// Settles an operation. Unknown, retired and duplicate completions are

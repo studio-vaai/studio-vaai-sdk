@@ -332,6 +332,8 @@ impl DefaultController {
                     );
                 }
             }
+            // The wait changes nothing the flow shows; hosts hear of it as a fact.
+            DomainEvent::OperationWaited { .. } => {}
         }
         Ok(plan)
     }

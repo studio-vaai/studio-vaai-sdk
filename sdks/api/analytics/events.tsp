@@ -163,6 +163,16 @@ namespace StudioVaaiAnalyticsEvents {
     data: { source: AnalyticsPhotoSource; reason: AnalyticsFailureReason; };
   }
 
+  /** The shopper hands the photo over, and our check of it begins. Sent again for each new attempt. */
+  @extension("x-event-group", "Photo")
+  @extension("x-event-scope", "visit")
+  model PhotoSubmittedEvent<Timing extends {}> {
+    name: "photo-submitted";
+    ...AnalyticsEventId;
+    ...Timing;
+    data: { source: AnalyticsPhotoSource; };
+  }
+
   /** The photo passed our checks. */
   @extension("x-event-group", "Photo")
   @extension("x-event-scope", "visit")
@@ -328,5 +338,29 @@ namespace StudioVaaiAnalyticsEvents {
     ...AnalyticsEventId;
     ...Timing;
     data: AnalyticsProductSize;
+  }
+
+  /**
+   * An SDK timing: which work the shopper waits for, and which of the SDK's thresholds it passed.
+   * `slow`: still running after 10 s for a photo, 30 s for a try-on. `deadline`: given up after
+   * 90 s for a photo, 120 s for a try-on.
+   */
+  @friendlyName("AnalyticsOperationTiming")
+  model AnalyticsOperationTiming {
+    work: "photo" | "try-on";
+    threshold: "slow" | "deadline";
+  }
+
+  // Client API only: the SDK's own timer, which no server sends.
+  /**
+   * A photo or a try-on passed one of the SDK's time thresholds while the shopper waited. The
+   * SDK sends it once, alone, when its timer fires.
+   */
+  @extension("x-event-group", "Timing")
+  @extension("x-event-scope", "standalone")
+  model OperationTimingEvent {
+    name: "operation-timing";
+    ...AnalyticsEventId;
+    data: AnalyticsOperationTiming;
   }
 }

@@ -13,6 +13,7 @@ use state_machine::{
     JourneyEntry, JourneyEvent, JourneyStep, MediaId, MonotonicMillis, OperationId, Photo,
     PhotoEvent, PhotoRejection, PhotoSource, PresentedResult, ProductId, RefusalReason, TryOnId,
     TryOnRequestFailure, TryOnRequestId, TryOnRequestOrigin, UncertainWork, Variant, VariantId,
+    WaitThreshold, WaitedWork,
 };
 use uuid::Uuid;
 
@@ -185,6 +186,11 @@ fn request(n: u32) -> TryOnRequestId {
     TryOnRequestId(uuid(300 + n))
 }
 
+/// The core heard that `work` still ran at `threshold`.
+fn waited(work: WaitedWork, threshold: WaitThreshold) -> ExperienceFact {
+    ExperienceFact::OperationWaited { work, threshold }
+}
+
 #[test]
 fn sends_one_opening_as_one_visit_and_late_commerce_with_it() {
     let shirt = product(SHIRT);
@@ -270,6 +276,12 @@ fn sends_one_opening_as_one_visit_and_late_commerce_with_it() {
             source: PhotoSource::Camera,
         },
     );
+    // Alone, and never in the visit.
+    host.fact(
+        shirt,
+        JourneyStep::PhotoUpload,
+        waited(WaitedWork::Photo, WaitThreshold::Slow),
+    );
     host.fact(
         shirt,
         JourneyStep::PhotoRejected,
@@ -279,6 +291,7 @@ fn sends_one_opening_as_one_visit_and_late_commerce_with_it() {
                 photo: photo(PhotoSource::Camera),
                 reason: PhotoRejection::NoHumanDetected,
             },
+            timed_out: false,
         },
     );
     host.fact(
@@ -290,6 +303,7 @@ fn sends_one_opening_as_one_visit_and_late_commerce_with_it() {
                 photo: photo(PhotoSource::Library),
                 error: BackendError::Internal,
             },
+            timed_out: false,
         },
     );
     host.fact(
@@ -297,6 +311,7 @@ fn sends_one_opening_as_one_visit_and_late_commerce_with_it() {
         JourneyStep::PhotoUpload,
         ExperienceFact::OperationUncertain {
             work: UncertainWork::Photo,
+            timed_out: false,
         },
     );
     host.fact(
@@ -308,6 +323,7 @@ fn sends_one_opening_as_one_visit_and_late_commerce_with_it() {
                 body_id: BodyId(uuid(3)),
                 photo: photo(PhotoSource::Library),
             },
+            timed_out: false,
         },
     );
     host.wait(5);
@@ -327,6 +343,7 @@ fn sends_one_opening_as_one_visit_and_late_commerce_with_it() {
                 height: HeightCm(170.0),
                 error: BackendError::Internal,
             },
+            timed_out: false,
         },
     );
     host.fact(
@@ -334,6 +351,7 @@ fn sends_one_opening_as_one_visit_and_late_commerce_with_it() {
         JourneyStep::Height,
         ExperienceFact::OperationUncertain {
             work: UncertainWork::Height,
+            timed_out: false,
         },
     );
     host.fact(
@@ -344,6 +362,7 @@ fn sends_one_opening_as_one_visit_and_late_commerce_with_it() {
                 operation: operation(),
                 revision: BodyRevision(1),
             },
+            timed_out: false,
         },
     );
     host.fact(
@@ -438,7 +457,15 @@ fn sends_one_opening_as_one_visit_and_late_commerce_with_it() {
     host.fact(
         shirt,
         JourneyStep::TryOn,
-        ExperienceFact::TryOnUncertain { variant_id: medium },
+        ExperienceFact::TryOnUncertain {
+            variant_id: medium,
+            timed_out: false,
+        },
+    );
+    host.fact(
+        shirt,
+        JourneyStep::TryOn,
+        waited(WaitedWork::TryOn, WaitThreshold::Deadline),
     );
     host.fact(
         shirt,
@@ -449,6 +476,7 @@ fn sends_one_opening_as_one_visit_and_late_commerce_with_it() {
             failure: TryOnRequestFailure::Backend {
                 error: BackendError::Internal,
             },
+            timed_out: false,
         },
     );
     host.fact(
@@ -548,6 +576,7 @@ fn sends_one_opening_as_one_visit_and_late_commerce_with_it() {
         json!({ "name": "photo-source-failed", "at": 7, "data": { "source": "camera", "reason": "error" } }),
         json!({ "name": "photo-source-failed", "at": 7, "data": { "source": "camera", "reason": "error" } }),
         json!({ "name": "photo-source-failed", "at": 7, "data": { "source": "library", "reason": "error" } }),
+        json!({ "name": "photo-submitted", "at": 7, "data": { "source": "camera" } }),
         json!({ "name": "photo-rejected", "at": 7, "data": { "source": "camera" } }),
         json!({ "name": "photo-failed", "at": 7, "data": { "reason": "error" } }),
         json!({ "name": "photo-failed", "at": 7, "data": { "reason": "unknown-outcome" } }),
@@ -581,6 +610,8 @@ fn sends_one_opening_as_one_visit_and_late_commerce_with_it() {
             json!({ "visit": false, "events": [{ "name": "experiment-assigned", "data": { "experiment": "try-on-enabled", "variant": "enabled" } }] }),
             json!({ "visit": false, "events": [{ "name": "order-placed", "data": shirt_m }] }),
             json!({ "visit": true, "age": 4, "events": opening }),
+            json!({ "visit": false, "events": [{ "name": "operation-timing", "data": { "work": "photo", "threshold": "slow" } }] }),
+            json!({ "visit": false, "events": [{ "name": "operation-timing", "data": { "work": "try-on", "threshold": "deadline" } }] }),
             json!({ "visit": true, "age": 20, "events": closed }),
             json!({ "visit": true, "age": 21, "events": with_cart }),
             json!({ "visit": false, "events": [{ "name": "cart-item-added", "data": { "product-id": TROUSERS, "size": "32" } }] }),
@@ -645,6 +676,15 @@ fn drops_events_without_a_random_version_4_id() {
     assert!(
         analytics
             .handle(input(InputKind::ExperimentAssigned { enabled: true }))
+            .is_empty()
+    );
+    assert!(
+        analytics
+            .handle(input(InputKind::Experience(ExperienceEvent {
+                product_id: shirt,
+                step: JourneyStep::TryOn,
+                fact: waited(WaitedWork::TryOn, WaitThreshold::Slow),
+            })))
             .is_empty()
     );
     assert!(
@@ -913,6 +953,11 @@ fn sends_nothing_while_off_and_nothing_after_dispose() {
         entry: "product-page".into(),
     });
     host.cart(&shirt_id, &[("size", "M")]);
+    host.fact(
+        shirt,
+        JourneyStep::PhotoUpload,
+        waited(WaitedWork::Photo, WaitThreshold::Slow),
+    );
     host.enabled = true;
     host.close(shirt, JourneyStep::Intro);
     host.input(InputKind::Hidden);
@@ -924,6 +969,11 @@ fn sends_nothing_while_off_and_nothing_after_dispose() {
     host.close(shirt, JourneyStep::Intro);
     host.cart(&shirt_id, &[("size", "M")]);
     host.input(InputKind::ExperimentAssigned { enabled: true });
+    host.fact(
+        shirt,
+        JourneyStep::TryOn,
+        waited(WaitedWork::TryOn, WaitThreshold::Deadline),
+    );
     let sent = host.take();
     assert_eq!(
         sent.len(),
@@ -967,6 +1017,7 @@ fn names_a_presented_result_from_the_fact_itself() {
             failure: TryOnRequestFailure::Backend {
                 error: BackendError::Internal,
             },
+            timed_out: false,
         },
     );
     host.close(shirt, JourneyStep::TryOn);
@@ -1002,13 +1053,17 @@ fn records_an_uncertain_requested_try_on_as_failed_with_an_unknown_outcome() {
     host.fact(
         shirt,
         JourneyStep::TryOn,
-        ExperienceFact::TryOnUncertain { variant_id: medium },
+        ExperienceFact::TryOnUncertain {
+            variant_id: medium,
+            timed_out: false,
+        },
     );
     host.fact(
         shirt,
         JourneyStep::TryOn,
         ExperienceFact::OperationUncertain {
             work: UncertainWork::BackgroundTryOn,
+            timed_out: false,
         },
     );
     // A variant no fact of the opening named: nothing to name it by.
@@ -1017,6 +1072,7 @@ fn records_an_uncertain_requested_try_on_as_failed_with_an_unknown_outcome() {
         JourneyStep::TryOn,
         ExperienceFact::TryOnUncertain {
             variant_id: variant_id(3),
+            timed_out: false,
         },
     );
     host.journey(
@@ -1044,6 +1100,82 @@ fn records_an_uncertain_requested_try_on_as_failed_with_an_unknown_outcome() {
     );
 }
 
+/// Work whose deadline passed fails as a timeout, whatever its abort made of
+/// it: an unknown outcome or a failure, for a photo, a height or a try-on.
+#[test]
+fn records_work_past_its_deadline_as_a_timeout() {
+    let shirt = product(SHIRT);
+    let medium = variant_id(2);
+    let mut host = Host::new();
+    host.open(shirt, None);
+    host.journey(
+        shirt,
+        JourneyStep::VariantSelection,
+        JourneyEvent::VariantChanged {
+            variant_id: medium,
+            foreign_ids: foreign_ids(&[("size", "M")]),
+        },
+    );
+    let late = [
+        ExperienceFact::Photo {
+            event: PhotoEvent::Failed {
+                operation: operation(),
+                photo: photo(PhotoSource::Camera),
+                error: BackendError::Unavailable,
+            },
+            timed_out: true,
+        },
+        ExperienceFact::OperationUncertain {
+            work: UncertainWork::Photo,
+            timed_out: true,
+        },
+        ExperienceFact::OperationUncertain {
+            work: UncertainWork::Height,
+            timed_out: true,
+        },
+        ExperienceFact::Height {
+            event: BodyEvent::SetHeightFailed {
+                operation: operation(),
+                height: HeightCm(180.0),
+                error: BackendError::Unavailable,
+            },
+            timed_out: true,
+        },
+        ExperienceFact::TryOnUncertain {
+            variant_id: medium,
+            timed_out: true,
+        },
+        ExperienceFact::TryOnFailed {
+            request_id: request(1),
+            variant_id: medium,
+            failure: TryOnRequestFailure::Backend {
+                error: BackendError::Unavailable,
+            },
+            timed_out: true,
+        },
+    ];
+    for fact in late {
+        host.fact(shirt, JourneyStep::TryOn, fact);
+    }
+    host.close(shirt, JourneyStep::TryOn);
+    let m = json!({ "variant-id": medium.to_string(), "size": "M" });
+    let timeout = json!({ "variant-id": medium.to_string(), "size": "M", "reason": "timeout" });
+    assert_eq!(
+        host.take(),
+        vec![json!({ "visit": true, "age": 0, "events": [
+            { "name": "view-opened", "at": 0, "data": { "product-id": shirt.to_string() } },
+            { "name": "variant-changed", "at": 0, "data": m },
+            { "name": "photo-failed", "at": 0, "data": { "reason": "timeout" } },
+            { "name": "photo-failed", "at": 0, "data": { "reason": "timeout" } },
+            { "name": "height-failed", "at": 0, "data": { "reason": "timeout" } },
+            { "name": "height-failed", "at": 0, "data": { "reason": "timeout" } },
+            { "name": "try-on-failed", "at": 0, "data": timeout },
+            { "name": "try-on-failed", "at": 0, "data": timeout },
+            { "name": "view-closed", "at": 0, "data": { "step": "try-on" } },
+        ] })]
+    );
+}
+
 /// Off is one rule: whatever comes in while the shop has analytics off drops
 /// the visit, and nothing goes out; a visit recorded before is not sent
 /// when analytics is on again.
@@ -1051,12 +1183,19 @@ fn records_an_uncertain_requested_try_on_as_failed_with_an_unknown_outcome() {
 fn drops_the_visit_on_any_input_while_off() {
     let shirt = product(SHIRT);
     let shirt_id = shirt.to_string();
-    let off: [fn(&mut Host); 5] = [
+    let off: [fn(&mut Host); 6] = [
         |host| host.open(product(SHIRT), None),
         |host| host.input(InputKind::Hidden),
         |host| host.cart(&product(SHIRT).to_string(), &[("size", "M")]),
         |host| host.order("trousers-1", &[("size", "32")]),
         |host| host.input(InputKind::ExperimentAssigned { enabled: true }),
+        |host| {
+            host.fact(
+                product(SHIRT),
+                JourneyStep::PhotoUpload,
+                waited(WaitedWork::Photo, WaitThreshold::Deadline),
+            );
+        },
     ];
     for input in off {
         let mut host = Host::new();

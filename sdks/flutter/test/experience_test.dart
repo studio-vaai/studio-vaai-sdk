@@ -199,6 +199,31 @@ Future<void> main() async {
     await expectLater(create(), throwsA(predicate(isTryOnProductUnavailable)));
   });
 
+  test('a wait the core reports is the web\'s operation timing, at the step of its work', () {
+    TryOnExperienceEvent? waited(WaitedWork work, WaitThreshold threshold) =>
+        tryOnExperienceEventOf(
+          ExperienceEvent(
+            productId: ScriptedApi.productId,
+            step: JourneyStep.variantSelection,
+            fact: OperationWaitedExperienceFact(work: work, threshold: threshold),
+          ),
+        );
+    final slow = waited(WaitedWork.photo, WaitThreshold.slow);
+    expect(slow?.type, 'sv-try-on-operation-slow');
+    expect(slow?.detail, {
+      'productId': ScriptedApi.productId,
+      'step': 'photo-upload',
+      'work': 'photo',
+    });
+    final deadline = waited(WaitedWork.tryOn, WaitThreshold.deadline);
+    expect(deadline?.type, 'sv-try-on-operation-deadline');
+    expect(deadline?.detail, {
+      'productId': ScriptedApi.productId,
+      'step': 'try-on',
+      'work': 'try-on',
+    });
+  });
+
   test('the camera: acquire, switch, release on close', () async {
     final e = await consented();
     e.dispatchShopper(PhotoFlowAction(BeginSourcePhotoAction(PhotoSource.camera)));

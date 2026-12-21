@@ -136,6 +136,8 @@ export {
   TryOnRequestStatus,
   TryOnSession,
   UncertainWork,
+  WaitedWork,
+  WaitThreshold,
 } from "../../build/wasm2/state_machine.js";
 export type {
   BodyIdentity,

@@ -19,10 +19,12 @@ import {
   SessionCommand,
   SessionEvent,
   TryOnEvent,
+  WaitThreshold,
 } from "@studio-vaai/core";
 import {
   ExperienceImageTarget,
   experienceImageRenewalTimeoutMs,
+  experienceJobSlowMs,
   experienceJobTimeoutMs,
   runExperienceJob,
 } from "@studio-vaai/core/api";
@@ -285,33 +287,25 @@ export function apiAdapters(
     bindSession(runtime, replaceImage, restore) {
       resultState = { runtime, replaceImage, restoreTryOns: restore };
     },
-    async runJob(job, operation, onDeadline, onSlow) {
+    async runJob(job, operation, onWaited) {
       const abort = new AbortController();
       operations.set(operation, abort);
       const deadline = AbortSignal.timeout(experienceJobTimeoutMs(job));
       const signal = AbortSignal.any([abort.signal, deadline]);
-      let work: "photo" | "try-on" | undefined;
-      if (Job.Photo.instanceOf(job)) {
-        work = "photo";
-      } else if (Job.TryOn.instanceOf(job)) {
-        work = "try-on";
-      }
-      const observedWork = work;
+      // The listener runs as the signal aborts, before the request it ends settles.
       const reportDeadline = () => {
-        if (observedWork !== undefined && deadline.aborted && signal.reason === deadline.reason) {
-          onDeadline?.(observedWork);
+        if (deadline.aborted && signal.reason === deadline.reason) {
+          onWaited?.(WaitThreshold.Deadline);
         }
       };
+      const slow = experienceJobSlowMs(job);
       const slowTimer =
-        observedWork !== undefined && onSlow !== undefined
-          ? setTimeout(
-              () => {
-                if (!signal.aborted) {
-                  onSlow(observedWork);
-                }
-              },
-              observedWork === "photo" ? 10_000 : 30_000,
-            )
+        slow !== undefined && onWaited !== undefined
+          ? setTimeout(() => {
+              if (!signal.aborted) {
+                onWaited(WaitThreshold.Slow);
+              }
+            }, slow)
           : undefined;
       signal.addEventListener("abort", reportDeadline, { once: true });
       try {

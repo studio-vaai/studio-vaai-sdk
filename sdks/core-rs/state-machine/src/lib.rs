@@ -38,7 +38,7 @@ pub use domain::{
     SizeRecommendationKey, SizeRecommendationOutcome, SizeRecommendationScore, SizeRestriction,
     TryOn, TryOnAsset, TryOnCommand, TryOnEvent, TryOnJob, TryOnKey, TryOnOutcome,
     TryOnRequestContext, TryOnRequestFailure, TryOnRequestSnapshot, TryOnRequestStatus,
-    UncertainWork, Variant,
+    UncertainWork, Variant, WaitThreshold, WaitedWork,
 };
 pub use error::{Disposition, Rejection, TryOnError};
 pub use experience::{

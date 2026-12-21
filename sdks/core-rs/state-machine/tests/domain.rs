@@ -54,6 +54,70 @@ fn headless_journey_needs_no_controller() {
     assert_eq!(d.snapshot().try_ons()[0].key.variant_id, id("M"));
 }
 
+fn waited(d: &mut DomainEngine, operation: OperationId, threshold: WaitThreshold) -> DomainOutput {
+    d.dispatch(DomainInput::Waited {
+        operation,
+        threshold,
+    })
+}
+
+/// The host's report that work still runs: an event for a photo or a
+/// try-on, and from the deadline on, the work is timed out.
+#[test]
+fn a_reported_wait_names_its_work_and_a_deadline_marks_a_timeout() {
+    let mut d = ready();
+    let render = render_op(&request(&mut d, "M")).unwrap();
+    let out = waited(&mut d, render, WaitThreshold::Slow);
+    assert!(matches!(
+        out.events[..],
+        [DomainEvent::OperationWaited {
+            operation,
+            work: WaitedWork::TryOn,
+            threshold: WaitThreshold::Slow,
+            ..
+        }] if operation == render
+    ));
+    assert!(d.snapshot().timed_out_operations.is_empty());
+    waited(&mut d, render, WaitThreshold::Deadline);
+    assert_eq!(d.snapshot().timed_out_operations, vec![render]);
+    rendered(&mut d, render, "M");
+    assert!(d.snapshot().timed_out_operations.is_empty());
+
+    let mut d = ready();
+    let upload = photo(&mut d, "photo-2", PhotoSource::Camera);
+    let out = waited(&mut d, upload, WaitThreshold::Deadline);
+    assert!(matches!(
+        out.events[..],
+        [DomainEvent::OperationWaited {
+            work: WaitedWork::Photo,
+            threshold: WaitThreshold::Deadline,
+            ..
+        }]
+    ));
+
+    // Other work has no event; its deadline still makes how it ends a timeout.
+    let mut d = ready();
+    let height = set_height(&mut d, 180.0).receipt.operation.unwrap();
+    let out = waited(&mut d, height, WaitThreshold::Deadline);
+    assert!(out.events.is_empty());
+    assert!(d.snapshot().timed_out_operations.contains(&height));
+}
+
+#[test]
+fn a_wait_on_work_that_ended_or_is_unknown_is_ignored() {
+    let mut d = ready();
+    let render = render_op(&request(&mut d, "M")).unwrap();
+    rendered(&mut d, render, "M");
+    let before = d.snapshot();
+    let never = OperationId(uuid::Uuid::from_u128(9_999));
+    for operation in [render, never] {
+        let out = waited(&mut d, operation, WaitThreshold::Deadline);
+        assert_eq!(out.receipt.disposition, Disposition::Ignored);
+        assert!(out.events.is_empty());
+    }
+    assert_eq!(before, d.snapshot());
+}
+
 #[test]
 fn rejected_input_is_atomic() {
     let mut d = ready();

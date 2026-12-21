@@ -15,7 +15,7 @@ use std::sync::{Arc, Mutex};
 
 use crate::domain::{
     Completion, DomainCommand, DomainEngine, DomainEvent, DomainInput, DomainOutput, DomainReceipt,
-    DomainSnapshot, ProductCommand, SessionCommand, SessionConfig, TryOnAsset,
+    DomainSnapshot, ProductCommand, SessionCommand, SessionConfig, TryOnAsset, WaitThreshold,
 };
 use crate::error::{Disposition, Rejection, TryOnError};
 use crate::experience::{
@@ -23,7 +23,8 @@ use crate::experience::{
     PresenceAction,
 };
 use crate::ids::{
-    BatchId, BodyId, CreateKey, DriverId, FlowId, RuntimeRevision, Sequence, TryOnId, VariantId,
+    BatchId, BodyId, CreateKey, DriverId, FlowId, OperationId, RuntimeRevision, Sequence, TryOnId,
+    VariantId,
 };
 use delivery::Delivery;
 use model::*;
@@ -94,6 +95,28 @@ impl TryOnSession {
         self.shared
             .transaction(|state, effects| {
                 state.domain_input(DomainInput::Completion(completion), effects)
+            })
+            .map(|commit| commit.value)
+    }
+
+    /// Reports that one of this runtime's domain effects still runs at a
+    /// threshold of the shopper's wait. Report a deadline before the
+    /// completion its abort brings. An operation that already ended, or
+    /// one not started, is ignored.
+    pub fn waited(
+        &self,
+        operation: OperationId,
+        threshold: WaitThreshold,
+    ) -> Result<DomainReceipt, TryOnError> {
+        self.shared
+            .transaction(|state, effects| {
+                state.domain_input(
+                    DomainInput::Waited {
+                        operation,
+                        threshold,
+                    },
+                    effects,
+                )
             })
             .map(|commit| commit.value)
     }

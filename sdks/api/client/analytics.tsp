@@ -314,6 +314,7 @@ namespace StudioVaaiAnalytics {
   model PhotoSourceOpenedEvent is StudioVaaiAnalyticsEvents.PhotoSourceOpenedEvent<AnalyticsVisitTime>;
   model PhotoSourceCancelledEvent is StudioVaaiAnalyticsEvents.PhotoSourceCancelledEvent<AnalyticsVisitTime>;
   model PhotoSourceFailedEvent is StudioVaaiAnalyticsEvents.PhotoSourceFailedEvent<AnalyticsVisitTime>;
+  model PhotoSubmittedEvent is StudioVaaiAnalyticsEvents.PhotoSubmittedEvent<AnalyticsVisitTime>;
   model PhotoAcceptedEvent is StudioVaaiAnalyticsEvents.PhotoAcceptedEvent<AnalyticsVisitTime>;
   model PhotoRejectedEvent is StudioVaaiAnalyticsEvents.PhotoRejectedEvent<AnalyticsVisitTime>;
   model PhotoFailedEvent is StudioVaaiAnalyticsEvents.PhotoFailedEvent<AnalyticsVisitTime>;
@@ -330,17 +331,19 @@ namespace StudioVaaiAnalytics {
   model CartItemAddRequestedEvent is StudioVaaiAnalyticsEvents.CartItemAddRequestedEvent<AnalyticsVisitTime>;
   model CartItemAddedEvent is StudioVaaiAnalyticsEvents.CartItemAddedEvent<AnalyticsVisitTime>;
   model OrderPlacedEvent is StudioVaaiAnalyticsEvents.OrderPlacedEvent<AnalyticsVisitTime>;
+  // Client API only: the SDK's own timer, which the server API has no part in.
+  model OperationTimingEvent is StudioVaaiAnalyticsEvents.OperationTimingEvent;
 
   /** One event of a visit, or one event sent alone. */
   union VisitEvent {
     EntrypointShownEvent, ExperimentAssignedEvent, ViewOpenedEvent, ViewClosedEvent,
     IntroShownEvent, ConsentGrantedEvent, SessionFailedEvent,
-    PhotoSourceOpenedEvent, PhotoSourceCancelledEvent, PhotoSourceFailedEvent,
+    PhotoSourceOpenedEvent, PhotoSourceCancelledEvent, PhotoSourceFailedEvent, PhotoSubmittedEvent,
     PhotoAcceptedEvent, PhotoRejectedEvent, PhotoFailedEvent,
     HeightStepShownEvent, HeightSetEvent, HeightFailedEvent,
     VariantSelectionShownEvent, SizesEvaluatedEvent, VariantChangedEvent,
     TryOnStartedEvent, TryOnRefusedEvent, TryOnFailedEvent, TryOnResultShownEvent,
-    CartItemAddRequestedEvent, CartItemAddedEvent, OrderPlacedEvent,
+    CartItemAddRequestedEvent, CartItemAddedEvent, OrderPlacedEvent, OperationTimingEvent,
   }
 
   /**
@@ -373,7 +376,7 @@ namespace StudioVaaiAnalytics {
      * full visit still takes its `view-closed`. The page keeps room for it within both limits.
      *
      * Without `id`: events without `at`, only `entrypoint-shown`, `experiment-assigned`,
-     * `cart-item-added` and `order-placed`.
+     * `operation-timing`, `cart-item-added` and `order-placed`.
      */
     @minItems(1) @maxItems(256)
     events: VisitEvent[];

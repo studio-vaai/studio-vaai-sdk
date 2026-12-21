@@ -12,12 +12,26 @@ use super::recommendation::recommendation_outcome;
 use super::result::created_try_on_outcome;
 
 /// The host applies this operation budget to its transport and device work.
+/// Once it passes, the host reports the `Deadline` wait to the session, before
+/// the completion its abort brings.
 #[uniffi::export]
 pub fn experience_job_timeout_ms(job: Job) -> u32 {
     match job {
         Job::TryOn { .. } => 120_000,
         Job::Photo { .. } => 90_000,
         _ => 30_000,
+    }
+}
+
+/// How long the shopper waits for the job before the wait is long: the host
+/// reports the `Slow` wait to the session if the job still runs then. Only a
+/// photo's check and a try-on's render have one.
+#[uniffi::export]
+pub fn experience_job_slow_ms(job: Job) -> Option<u32> {
+    match job {
+        Job::TryOn { .. } => Some(30_000),
+        Job::Photo { .. } => Some(10_000),
+        _ => None,
     }
 }
 

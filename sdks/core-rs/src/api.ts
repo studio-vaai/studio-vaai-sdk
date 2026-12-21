@@ -18,6 +18,7 @@ export {
   experienceProductTimeoutMs,
   ExperienceRequestCredential,
   ExperienceSessionRestore,
+  experienceJobSlowMs,
   experienceJobTimeoutMs,
   runExperienceJob,
   ExperienceEstablishment,

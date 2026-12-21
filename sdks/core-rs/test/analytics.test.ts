@@ -10,6 +10,8 @@ import {
   JourneyEvent,
   JourneyStep,
   TryOnAnalyticsCore,
+  WaitedWork,
+  WaitThreshold,
   initializeCore,
 } from "../src/index.js";
 
@@ -170,6 +172,33 @@ describe("analytics on the web", () => {
     stop();
     hide();
     expect(sent.requests).toHaveLength(1);
+    analytics.dispose();
+  });
+
+  it("sends a job's long wait alone, outside the visit, from the fact", async () => {
+    const sent = collector();
+    const analytics = createTryOnAnalytics({
+      clientApiKey: "key",
+      enabled: () => true,
+      fetch: sent.fetch,
+    });
+    const widget = experience();
+    const stop = analytics.observe(widget.source);
+    widget.emit(
+      opened,
+      new ExperienceFact.OperationWaited({
+        work: WaitedWork.TryOn,
+        threshold: WaitThreshold.Deadline,
+      }),
+    );
+    stop();
+    await expect(sent.messages()).resolves.toEqual([
+      {
+        events: [
+          { id: anyId, name: "operation-timing", data: { work: "try-on", threshold: "deadline" } },
+        ],
+      },
+    ]);
     analytics.dispose();
   });
 

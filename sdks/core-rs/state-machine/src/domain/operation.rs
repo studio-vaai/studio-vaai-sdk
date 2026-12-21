@@ -58,6 +58,7 @@ impl Operations {
             job,
             product_id,
             result_fit: None,
+            timed_out: false,
         }))
     }
 
@@ -118,6 +119,9 @@ pub(super) struct Operation {
     pub product_id: Option<ProductId>,
     /// An accepted fit assessment for this render, retained across product changes.
     pub result_fit: Option<super::ResultFit>,
+    /// Its host reported its deadline passed: a failure or an unknown
+    /// outcome from now on is a timeout.
+    pub timed_out: bool,
 }
 
 impl Operation {

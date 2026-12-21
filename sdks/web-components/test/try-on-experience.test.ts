@@ -51,6 +51,7 @@ import {
   TryOnJob,
   TryOnOutcome,
   TryOnError,
+  WaitThreshold,
 } from "@studio-vaai/core";
 import { createTryOnAnalytics } from "@studio-vaai/core/analytics";
 import { ApiClient, ApiError, browserTransport } from "@studio-vaai/core/api";
@@ -219,7 +220,7 @@ async function mountWithAdapters({
       autoStart,
     },
     {
-      runJob(job, operation): ReturnType<TryOnExperienceAdapters["runJob"]> {
+      runJob(job, operation, onWaited): ReturnType<TryOnExperienceAdapters["runJob"]> {
         if (Job.Session.instanceOf(job)) {
           const task = job.inner.job;
           if (SessionJob.Restore.instanceOf(task)) {
@@ -253,7 +254,9 @@ async function mountWithAdapters({
             outcome: new SizeRecommendationOutcome.Fetched({ scores: [] }),
           });
         }
-        return run?.(job, operation) ?? new Outcome.Failed({ error: BackendError.Internal });
+        return (
+          run?.(job, operation, onWaited) ?? new Outcome.Failed({ error: BackendError.Internal })
+        );
       },
       startDeviceEffect(effect): ReturnType<TryOnExperienceAdapters["startDeviceEffect"]> {
         if (
@@ -3781,6 +3784,96 @@ describe("result recovery and height navigation", () => {
               data: expect.objectContaining({ size: "M" }),
             }),
             expect.objectContaining({ name: "view-closed" }),
+          ]),
+        );
+      });
+    } finally {
+      stop();
+      dispose();
+      analytics.dispose();
+    }
+  });
+
+  it("reports a try-on's waits as facts: alone to analytics, its deadline as a timeout", async () => {
+    const sent: Request[] = [];
+    const analytics = createTryOnAnalytics({
+      clientApiKey: "public-shop-key",
+      baseUrl: "https://collector.example.test",
+      enabled: () => true,
+      fetch: async (input, init) => {
+        sent.push(new Request(input, init));
+        return await Promise.resolve(new Response(null, { status: 204 }));
+      },
+    });
+    // As the adapter's timers do for the first try-on: still running at the slow threshold, then
+    // at the deadline, whose abort ends the request with an unknown outcome.
+    let waits = true;
+    const fixture = await mountWithAdapters({
+      open: false,
+      run: (job, _operation, onWaited): Promise<Outcome> | undefined => {
+        if (!Job.TryOn.instanceOf(job)) {
+          return;
+        }
+        const reported = waits;
+        waits = false;
+        return (async () => {
+          await Promise.resolve();
+          if (reported) {
+            onWaited?.(WaitThreshold.Slow);
+            onWaited?.(WaitThreshold.Deadline);
+          }
+          return new Outcome.Unknown();
+        })();
+      },
+    });
+    const { element, experience, events, dispose } = fixture;
+    const stop = analytics.observe(experience);
+    experience.open();
+    interface Message {
+      id?: string;
+      events: { name: string; data?: Record<string, unknown> }[];
+    }
+    try {
+      await press(await rendered(element, "sv-try-on-view-screen"), 'sv-button[slot="primary"]');
+      await vi.waitFor(() => {
+        expect(experience.view.domain.uncertainTryOn).toBe(true);
+      });
+      // The DOM events keep their details.
+      expect(
+        events
+          .filter(({ type }) =>
+            ["sv-try-on-operation-slow", "sv-try-on-operation-deadline"].includes(type),
+          )
+          .map(({ type, detail }) => ({ type, detail })),
+      ).toEqual(
+        ["sv-try-on-operation-slow", "sv-try-on-operation-deadline"].map((type) => ({
+          type,
+          detail: { productId: experience.view.domain.product?.id, step: "try-on", work: "try-on" },
+        })),
+      );
+      // The visit goes out as analytics ends.
+      stop();
+      analytics.dispose();
+      await vi.waitFor(async () => {
+        const messages: Message[] = await Promise.all(
+          sent.map(async (request) => (await request.clone().json()) as Message),
+        );
+        expect(messages.filter(({ id }) => id === undefined)).toEqual(
+          ["slow", "deadline"].map((threshold) => ({
+            events: [
+              expect.objectContaining({
+                name: "operation-timing",
+                data: { work: "try-on", threshold },
+              }),
+            ],
+          })),
+        );
+        expect(messages.findLast(({ id }) => id !== undefined)?.events).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              name: "try-on-failed",
+              data: expect.objectContaining({ reason: "timeout" }),
+            }),
           ]),
         );
       });

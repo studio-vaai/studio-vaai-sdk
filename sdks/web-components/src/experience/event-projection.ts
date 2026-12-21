@@ -16,6 +16,8 @@ import {
   TryOnRequestFailure,
   TryOnRequestOrigin,
   UncertainWork,
+  WaitedWork,
+  WaitThreshold,
 } from "@studio-vaai/core";
 
 import type {
@@ -250,6 +252,18 @@ export function experienceEvent(
   if (ExperienceFact.TryOnUncertain.instanceOf(fact)) {
     return { type: "sv-try-on-operation-uncertain", detail: { ...context, work: "try-on" } };
   }
+  if (ExperienceFact.OperationWaited.instanceOf(fact)) {
+    const work = fact.inner.work === WaitedWork.Photo ? "photo" : "try-on";
+    // The step of the work, not the one shown.
+    const detail = {
+      ...context,
+      step: work === "photo" ? "photo-upload" : "try-on",
+      work,
+    } as const;
+    return fact.inner.threshold === WaitThreshold.Slow
+      ? { type: "sv-try-on-operation-slow", detail }
+      : { type: "sv-try-on-operation-deadline", detail };
+  }
   if (ExperienceFact.DeviceRecovery.instanceOf(fact)) {
     return deviceEvent(fact.inner.event, context);
   }
@@ -291,7 +305,8 @@ export function experienceEvent(
     };
   }
   if (ExperienceFact.TryOnFailed.instanceOf(fact)) {
-    const { failure, ...request } = fact.inner;
+    // Whether it timed out is analytics' reason; the DOM event keeps its fields.
+    const { failure, timedOut: _timedOut, ...request } = fact.inner;
     return {
       type: "sv-try-on-failed",
       detail: {
