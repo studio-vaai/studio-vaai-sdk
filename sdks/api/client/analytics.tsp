@@ -6,12 +6,17 @@ using TypeSpec.Http;
 using TypeSpec.OpenAPI;
 using StudioVaaiAnalyticsEvents;
 
+/**
+ * The shop's client key, sent as `X-Client-Api-Key`. Each operation also lists it as a header.
+ */
+model ClientApiKeyAuth is ApiKeyAuth<ApiKeyLocation.header, "X-Client-Api-Key">;
+
 @service(#{ title: "studio vaai Analytics API" })
 @OpenAPI.info(#{
   version: "2026-11-20",
 })
 @server("https://a.studio-vaai.com", "Analytics")
-@useAuth(NoAuth)
+@useAuth(ClientApiKeyAuth)
 namespace StudioVaaiAnalytics {
   union AnalyticsStep {
     "entry", "intro", "image-record", "image-upload", "image-rejection",
@@ -407,8 +412,7 @@ namespace StudioVaaiAnalytics {
       whenever the page is hidden, each time with all events so far. Events with the same `id` are
       deduplicated. Send events that belong to no visit without the visit's `id`.
 
-      Omit shopper credentials, cookies and browser context. A message that holds an unknown
-      event or field is refused as a whole.
+      Omit shopper credentials, cookies and browser context.
       """)
     sendVisit(
       @header("X-Client-Api-Key") clientApiKey: string,

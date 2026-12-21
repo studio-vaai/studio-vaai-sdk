@@ -15,8 +15,7 @@ paths:
         whenever the page is hidden, each time with all events so far. Events with the same `id` are
         deduplicated. Send events that belong to no visit without the visit's `id`.
 
-        Omit shopper credentials, cookies and browser context. A message that holds an unknown
-        event or field is refused as a whole.
+        Omit shopper credentials, cookies and browser context.
       parameters:
         - name: X-Client-Api-Key
           in: header
@@ -157,7 +156,7 @@ paths:
             schema:
               $ref: '#/components/schemas/AnalyticsEventRequest'
 security:
-  - {}
+  - ClientApiKeyAuth: []
 components:
   schemas:
     AnalyticsEvent:
@@ -393,7 +392,7 @@ components:
         data:
           $ref: '#/components/schemas/AnalyticsVariant'
       description: The cart button in the widget is clicked.
-      x-event-placement: visit
+      x-event-scope: visit
       x-event-group: Cart and order
     CartItemAdded:
       type: object
@@ -432,7 +431,7 @@ components:
         data:
           $ref: '#/components/schemas/AnalyticsProductSize'
       description: The shop's cart confirms the item. Use the visit while its page is still open.
-      x-event-placement: either
+      x-event-scope: either
       x-event-group: Cart and order
     CartRequested:
       type: object
@@ -487,7 +486,7 @@ components:
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
       description: The shopper gives consent and the session is created.
-      x-event-placement: visit
+      x-event-scope: visit
       x-event-group: Intro and session
     EntrypointClicked:
       type: object
@@ -566,7 +565,7 @@ components:
             - product-id
             - entry
       description: The try-on button appears on a product page.
-      x-event-placement: alone
+      x-event-scope: standalone
       x-event-group: Storefront
     ExperienceOperationFailed:
       type: object
@@ -743,7 +742,7 @@ components:
             - experiment
             - variant
       description: The shop puts the shopper into an A/B group.
-      x-event-placement: alone
+      x-event-scope: standalone
       x-event-group: Storefront
     GatedSizeSelected:
       type: object
@@ -801,7 +800,7 @@ components:
           required:
             - reason
       description: The height could not be saved.
-      x-event-placement: visit
+      x-event-scope: visit
       x-event-group: Height
     HeightSetEvent:
       type: object
@@ -823,7 +822,7 @@ components:
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
       description: The height was applied. The event never holds the height.
-      x-event-placement: visit
+      x-event-scope: visit
       x-event-group: Height
     HeightStepOpened:
       type: object
@@ -869,7 +868,7 @@ components:
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
       description: The height screen appears.
-      x-event-placement: visit
+      x-event-scope: visit
       x-event-group: Height
     ImageRecordAborted:
       type: object
@@ -1039,7 +1038,7 @@ components:
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
       description: The intro screen appears.
-      x-event-placement: visit
+      x-event-scope: visit
       x-event-group: Intro and session
     OrderPlaced:
       type: object
@@ -1080,7 +1079,7 @@ components:
       description: |-
         The shop confirms the order. Send one event per ordered product and size. Use the visit while
         its page is still open.
-      x-event-placement: either
+      x-event-scope: either
       x-event-group: Cart and order
     PhotoAcceptedEvent:
       type: object
@@ -1107,7 +1106,7 @@ components:
             source:
               $ref: '#/components/schemas/AnalyticsPhotoSource'
       description: The photo passed our checks.
-      x-event-placement: visit
+      x-event-scope: visit
       x-event-group: Photo
     PhotoFailedEvent:
       type: object
@@ -1137,7 +1136,7 @@ components:
           required:
             - reason
       description: The photo check broke. There is no answer about the photo.
-      x-event-placement: visit
+      x-event-scope: visit
       x-event-group: Photo
     PhotoRejected:
       type: object
@@ -1191,7 +1190,7 @@ components:
             source:
               $ref: '#/components/schemas/AnalyticsPhotoSource'
       description: The photo did not pass our checks.
-      x-event-placement: visit
+      x-event-scope: visit
       x-event-group: Photo
     PhotoSourceCancelledEvent:
       type: object
@@ -1221,7 +1220,7 @@ components:
           required:
             - source
       description: The camera or the photo library is left without a photo.
-      x-event-placement: visit
+      x-event-scope: visit
       x-event-group: Photo
     PhotoSourceFailedEvent:
       type: object
@@ -1254,7 +1253,7 @@ components:
             - source
             - reason
       description: The camera or the photo library did not work, for example without permission.
-      x-event-placement: visit
+      x-event-scope: visit
       x-event-group: Photo
     PhotoSourceOpenedEvent:
       type: object
@@ -1284,7 +1283,7 @@ components:
           required:
             - source
       description: The shopper chooses the camera or the photo library.
-      x-event-placement: visit
+      x-event-scope: visit
       x-event-group: Photo
     SessionFailedEvent:
       type: object
@@ -1314,7 +1313,7 @@ components:
           required:
             - reason
       description: The session could not be created.
-      x-event-placement: visit
+      x-event-scope: visit
       x-event-group: Intro and session
     SizeCompared:
       type: object
@@ -1390,7 +1389,7 @@ components:
           required:
             - refused-sizes
       description: The size evaluation arrives. Sizes are the shop's own size values.
-      x-event-placement: visit
+      x-event-scope: visit
       x-event-group: Selection and sizes
     TryOnFailedEvent:
       type: object
@@ -1428,7 +1427,7 @@ components:
             - size
             - reason
       description: The try-on broke. There is no answer about the size.
-      x-event-placement: visit
+      x-event-scope: visit
       x-event-group: Try-on
     TryOnInitiated:
       type: object
@@ -1520,7 +1519,7 @@ components:
             - size
             - reason
       description: Our rules refuse the try-on.
-      x-event-placement: visit
+      x-event-scope: visit
       x-event-group: Try-on
     TryOnResultShownEvent:
       type: object
@@ -1545,7 +1544,7 @@ components:
         data:
           $ref: '#/components/schemas/AnalyticsVariant'
       description: The shopper sees the finished image.
-      x-event-placement: visit
+      x-event-scope: visit
       x-event-group: Try-on
     TryOnStartedEvent:
       type: object
@@ -1585,7 +1584,7 @@ components:
             - variant-id
             - size
       description: A new try-on begins. A repeated request does not count.
-      x-event-placement: visit
+      x-event-scope: visit
       x-event-group: Try-on
     VariantChanged:
       type: object
@@ -1624,7 +1623,7 @@ components:
         data:
           $ref: '#/components/schemas/AnalyticsVariant'
       description: The shopper picks another variant.
-      x-event-placement: visit
+      x-event-scope: visit
       x-event-group: Selection and sizes
     VariantSelectionInitiated:
       type: object
@@ -1675,7 +1674,7 @@ components:
         at:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
       description: The screen for size and colour appears.
-      x-event-placement: visit
+      x-event-scope: visit
       x-event-group: Selection and sizes
     ViewClosed:
       type: object
@@ -1731,7 +1730,7 @@ components:
           required:
             - step
       description: The widget closes.
-      x-event-placement: visit
+      x-event-scope: visit
       x-event-group: Storefront
     ViewOpenedEvent:
       type: object
@@ -1763,7 +1762,7 @@ components:
           required:
             - product-id
       description: The widget opens. Starts the visit, at 0.
-      x-event-placement: visit
+      x-event-scope: visit
       x-event-group: Storefront
     VisitEvent:
       anyOf:
@@ -1856,6 +1855,12 @@ components:
             - product-id
       description: A widget opens or resumes.
       x-event-group: Storefront
+  securitySchemes:
+    ClientApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-Client-Api-Key
+      description: The shop's client key, sent as `X-Client-Api-Key`. Each operation also lists it as a header.
 servers:
   - url: https://a.studio-vaai.com
     description: Analytics

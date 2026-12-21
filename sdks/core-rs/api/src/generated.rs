@@ -5573,8 +5573,7 @@ impl ApiClient {
     /// whenever the page is hidden, each time with all events so far. Events with the same `id` are
     /// deduplicated. Send events that belong to no visit without the visit's `id`.
     ///
-    /// Omit shopper credentials, cookies and browser context. A message that holds an unknown
-    /// event or field is refused as a whole.
+    /// Omit shopper credentials, cookies and browser context.
     pub async fn send_visit(&self, body: VisitMessage) -> Result<(), ApiError> {
         let request = send_visit_request(&self.context(), &body)?;
         let response = self.send(request).await?;

@@ -69,7 +69,7 @@ namespace StudioVaaiAnalyticsEvents {
 
   /** The try-on button appears on a product page. */
   @extension("x-event-group", "Storefront")
-  @extension("x-event-placement", "alone")
+  @extension("x-event-scope", "standalone")
   model EntrypointShownEvent {
     name: "entrypoint-shown";
     ...AnalyticsEventId;
@@ -78,7 +78,7 @@ namespace StudioVaaiAnalyticsEvents {
 
   /** The shop puts the shopper into an A/B group. */
   @extension("x-event-group", "Storefront")
-  @extension("x-event-placement", "alone")
+  @extension("x-event-scope", "standalone")
   model ExperimentAssignedEvent {
     name: "experiment-assigned";
     ...AnalyticsEventId;
@@ -87,7 +87,7 @@ namespace StudioVaaiAnalyticsEvents {
 
   /** The widget opens. Starts the visit, at 0. */
   @extension("x-event-group", "Storefront")
-  @extension("x-event-placement", "visit")
+  @extension("x-event-scope", "visit")
   model ViewOpenedEvent<Timing extends {}> {
     name: "view-opened";
     ...AnalyticsEventId;
@@ -97,7 +97,7 @@ namespace StudioVaaiAnalyticsEvents {
 
   /** The widget closes. */
   @extension("x-event-group", "Storefront")
-  @extension("x-event-placement", "visit")
+  @extension("x-event-scope", "visit")
   model ViewClosedEvent<Timing extends {}> {
     name: "view-closed";
     ...AnalyticsEventId;
@@ -107,7 +107,7 @@ namespace StudioVaaiAnalyticsEvents {
 
   /** The intro screen appears. */
   @extension("x-event-group", "Intro and session")
-  @extension("x-event-placement", "visit")
+  @extension("x-event-scope", "visit")
   model IntroShownEvent<Timing extends {}> {
     name: "intro-shown";
     ...AnalyticsEventId;
@@ -116,7 +116,7 @@ namespace StudioVaaiAnalyticsEvents {
 
   /** The shopper gives consent and the session is created. */
   @extension("x-event-group", "Intro and session")
-  @extension("x-event-placement", "visit")
+  @extension("x-event-scope", "visit")
   model ConsentGrantedEvent<Timing extends {}> {
     name: "consent-granted";
     ...AnalyticsEventId;
@@ -125,7 +125,7 @@ namespace StudioVaaiAnalyticsEvents {
 
   /** The session could not be created. */
   @extension("x-event-group", "Intro and session")
-  @extension("x-event-placement", "visit")
+  @extension("x-event-scope", "visit")
   model SessionFailedEvent<Timing extends {}> {
     name: "session-failed";
     ...AnalyticsEventId;
@@ -135,7 +135,7 @@ namespace StudioVaaiAnalyticsEvents {
 
   /** The shopper chooses the camera or the photo library. */
   @extension("x-event-group", "Photo")
-  @extension("x-event-placement", "visit")
+  @extension("x-event-scope", "visit")
   model PhotoSourceOpenedEvent<Timing extends {}> {
     name: "photo-source-opened";
     ...AnalyticsEventId;
@@ -145,7 +145,7 @@ namespace StudioVaaiAnalyticsEvents {
 
   /** The camera or the photo library is left without a photo. */
   @extension("x-event-group", "Photo")
-  @extension("x-event-placement", "visit")
+  @extension("x-event-scope", "visit")
   model PhotoSourceCancelledEvent<Timing extends {}> {
     name: "photo-source-cancelled";
     ...AnalyticsEventId;
@@ -155,7 +155,7 @@ namespace StudioVaaiAnalyticsEvents {
 
   /** The camera or the photo library did not work, for example without permission. */
   @extension("x-event-group", "Photo")
-  @extension("x-event-placement", "visit")
+  @extension("x-event-scope", "visit")
   model PhotoSourceFailedEvent<Timing extends {}> {
     name: "photo-source-failed";
     ...AnalyticsEventId;
@@ -165,7 +165,7 @@ namespace StudioVaaiAnalyticsEvents {
 
   /** The photo passed our checks. */
   @extension("x-event-group", "Photo")
-  @extension("x-event-placement", "visit")
+  @extension("x-event-scope", "visit")
   model PhotoAcceptedEvent<Timing extends {}> {
     name: "photo-accepted";
     ...AnalyticsEventId;
@@ -175,7 +175,7 @@ namespace StudioVaaiAnalyticsEvents {
 
   /** The photo did not pass our checks. */
   @extension("x-event-group", "Photo")
-  @extension("x-event-placement", "visit")
+  @extension("x-event-scope", "visit")
   model PhotoRejectedEvent<Timing extends {}> {
     name: "photo-rejected";
     ...AnalyticsEventId;
@@ -185,7 +185,7 @@ namespace StudioVaaiAnalyticsEvents {
 
   /** The photo check broke. There is no answer about the photo. */
   @extension("x-event-group", "Photo")
-  @extension("x-event-placement", "visit")
+  @extension("x-event-scope", "visit")
   model PhotoFailedEvent<Timing extends {}> {
     name: "photo-failed";
     ...AnalyticsEventId;
@@ -195,7 +195,7 @@ namespace StudioVaaiAnalyticsEvents {
 
   /** The height screen appears. */
   @extension("x-event-group", "Height")
-  @extension("x-event-placement", "visit")
+  @extension("x-event-scope", "visit")
   model HeightStepShownEvent<Timing extends {}> {
     name: "height-step-shown";
     ...AnalyticsEventId;
@@ -204,7 +204,7 @@ namespace StudioVaaiAnalyticsEvents {
 
   /** The height was applied. The event never holds the height. */
   @extension("x-event-group", "Height")
-  @extension("x-event-placement", "visit")
+  @extension("x-event-scope", "visit")
   model HeightSetEvent<Timing extends {}> {
     name: "height-set";
     ...AnalyticsEventId;
@@ -213,7 +213,7 @@ namespace StudioVaaiAnalyticsEvents {
 
   /** The height could not be saved. */
   @extension("x-event-group", "Height")
-  @extension("x-event-placement", "visit")
+  @extension("x-event-scope", "visit")
   model HeightFailedEvent<Timing extends {}> {
     name: "height-failed";
     ...AnalyticsEventId;
@@ -223,7 +223,7 @@ namespace StudioVaaiAnalyticsEvents {
 
   /** The screen for size and colour appears. */
   @extension("x-event-group", "Selection and sizes")
-  @extension("x-event-placement", "visit")
+  @extension("x-event-scope", "visit")
   model VariantSelectionShownEvent<Timing extends {}> {
     name: "variant-selection-shown";
     ...AnalyticsEventId;
@@ -232,7 +232,7 @@ namespace StudioVaaiAnalyticsEvents {
 
   /** The size evaluation arrives. Sizes are the shop's own size values. */
   @extension("x-event-group", "Selection and sizes")
-  @extension("x-event-placement", "visit")
+  @extension("x-event-scope", "visit")
   model SizesEvaluatedEvent<Timing extends {}> {
     name: "sizes-evaluated";
     ...AnalyticsEventId;
@@ -249,7 +249,7 @@ namespace StudioVaaiAnalyticsEvents {
 
   /** The shopper picks another variant. */
   @extension("x-event-group", "Selection and sizes")
-  @extension("x-event-placement", "visit")
+  @extension("x-event-scope", "visit")
   model VariantChangedEvent<Timing extends {}> {
     name: "variant-changed";
     ...AnalyticsEventId;
@@ -259,7 +259,7 @@ namespace StudioVaaiAnalyticsEvents {
 
   /** A new try-on begins. A repeated request does not count. */
   @extension("x-event-group", "Try-on")
-  @extension("x-event-placement", "visit")
+  @extension("x-event-scope", "visit")
   model TryOnStartedEvent<Timing extends {}> {
     name: "try-on-started";
     ...AnalyticsEventId;
@@ -269,7 +269,7 @@ namespace StudioVaaiAnalyticsEvents {
 
   /** Our rules refuse the try-on. */
   @extension("x-event-group", "Try-on")
-  @extension("x-event-placement", "visit")
+  @extension("x-event-scope", "visit")
   model TryOnRefusedEvent<Timing extends {}> {
     name: "try-on-refused";
     ...AnalyticsEventId;
@@ -279,7 +279,7 @@ namespace StudioVaaiAnalyticsEvents {
 
   /** The try-on broke. There is no answer about the size. */
   @extension("x-event-group", "Try-on")
-  @extension("x-event-placement", "visit")
+  @extension("x-event-scope", "visit")
   model TryOnFailedEvent<Timing extends {}> {
     name: "try-on-failed";
     ...AnalyticsEventId;
@@ -289,7 +289,7 @@ namespace StudioVaaiAnalyticsEvents {
 
   /** The shopper sees the finished image. */
   @extension("x-event-group", "Try-on")
-  @extension("x-event-placement", "visit")
+  @extension("x-event-scope", "visit")
   model TryOnResultShownEvent<Timing extends {}> {
     name: "try-on-result-shown";
     ...AnalyticsEventId;
@@ -299,7 +299,7 @@ namespace StudioVaaiAnalyticsEvents {
 
   /** The cart button in the widget is clicked. */
   @extension("x-event-group", "Cart and order")
-  @extension("x-event-placement", "visit")
+  @extension("x-event-scope", "visit")
   model CartItemAddRequestedEvent<Timing extends {}> {
     name: "cart-item-add-requested";
     ...AnalyticsEventId;
@@ -309,7 +309,7 @@ namespace StudioVaaiAnalyticsEvents {
 
   /** The shop's cart confirms the item. Use the visit while its page is still open. */
   @extension("x-event-group", "Cart and order")
-  @extension("x-event-placement", "either")
+  @extension("x-event-scope", "either")
   model CartItemAddedEvent<Timing extends {}> {
     name: "cart-item-added";
     ...AnalyticsEventId;
@@ -322,7 +322,7 @@ namespace StudioVaaiAnalyticsEvents {
    * its page is still open.
    */
   @extension("x-event-group", "Cart and order")
-  @extension("x-event-placement", "either")
+  @extension("x-event-scope", "either")
   model OrderPlacedEvent<Timing extends {}> {
     name: "order-placed";
     ...AnalyticsEventId;
