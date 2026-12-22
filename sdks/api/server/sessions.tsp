@@ -12,7 +12,7 @@ namespace StudioVaaiServer {
     @doc("Which of our consent texts the shopper agreed to: the hash our docs show for its version and language.")
     consentHash: string;
 
-    @doc("The shopper objected to analytics visits. Then studio vaai records no visit for this session: none of its own steps, and none of the events the shop sends for it, also after the session ended. Leave it out or send `false` when the shopper didn't object.")
+    @doc("The shopper objected to analytics visits. Then studio vaai records no visit for this session: none of its own steps, and none of the events the shop sends for it, also after the session ended. studio vaai counts per shop and day how many sessions were created and how many of them carried an objection; the count holds nothing about a single session. Leave it out or send `false` when the shopper didn't object.")
     analyticsObjection?: boolean;
   }
 
