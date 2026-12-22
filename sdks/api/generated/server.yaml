@@ -14,6 +14,7 @@ tags:
   - name: sessions
   - name: bodies
   - name: try-ons
+  - name: analytics
 paths:
   /bodies/{bodyId}/height:
     patch:
@@ -171,6 +172,128 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/HeightCalibration'
+  /events:
+    post:
+      operationId: reportEvents
+      summary: Report events
+      description: Report steps the shop saw, such as a cart item or an order. One invalid event refuses the whole request, and so does an event whose `name` the list doesn't have. Fields the list doesn't name are dropped. Reporting doesn't extend the session.
+      parameters:
+        - $ref: '#/components/parameters/ApiVersionHeader'
+      responses:
+        '202':
+          description: The request has been accepted for processing, but processing has not yet completed.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportedEvents'
+        '400':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidSessionIdProblem'
+                  - $ref: '#/components/schemas/InvalidRequestProblem'
+                  - $ref: '#/components/schemas/UnsupportedApiVersionProblem'
+        '401':
+          description: "Send your shop's secret key as `Authorization: Bearer sv_secret_live_…`. A revoked key is `secret-key-invalid`."
+          headers:
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - Bearer
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SecretKeyProblem'
+        '404':
+          description: The request was refused. `kind` says why. The schema lists every `kind` this status can have.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SessionNotFoundProblem'
+        '429':
+          description: Too many requests for this secret key, or too many without a valid one from this IP address.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+                format: int32
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedProblem'
+        '500':
+          description: An internal failure prevented the request from being completed.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorProblem'
+        '503':
+          description: The service is temporarily unavailable.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableProblem'
+      tags:
+        - analytics
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportEventsBody'
   /health:
     get:
       operationId: getHealth
@@ -1865,6 +1988,71 @@ components:
       schema:
         type: string
   schemas:
+    AnalyticsFailureReason:
+      type: string
+      enum:
+        - error
+        - timeout
+        - unknown-outcome
+      description: '`error`: it broke. `timeout`: no answer in time. `unknown-outcome`: the request was sent, but whether it worked is not known.'
+    AnalyticsPhotoSource:
+      type: string
+      enum:
+        - camera
+        - library
+      description: "`camera` or `library`: a photo from the device's photo library."
+    AnalyticsProductSize:
+      type: object
+      required:
+        - product-id
+        - size
+      properties:
+        product-id:
+          $ref: '#/components/schemas/AnalyticsShopValue'
+        size:
+          $ref: '#/components/schemas/AnalyticsShopValue'
+        length:
+          $ref: '#/components/schemas/AnalyticsShopValue'
+      description: |-
+        A product with its size, and its length where the product has one. A shop's cart or checkout
+        knows these, not the variant ID. Events that can be sent alone name the product, because no
+        `view-opened` does.
+    AnalyticsRefusalReason:
+      type: string
+      enum:
+        - fit-gate
+      description: The rule that refused a try-on. Today there is one, the fit gate.
+    AnalyticsShopValue:
+      type: string
+      minLength: 1
+      maxLength: 64
+      pattern: ^[^\u0000-\u001F\u007F-\u009F]+$
+      description: |-
+        A value the shop writes itself: a product ID, an entry point's label, a size or a length,
+        such as `shirt-1`, `product page`, `M`, `36/38` or `One Size`. Text of 1 to 64 characters,
+        without control characters such as line breaks or tabs.
+    AnalyticsVariant:
+      type: object
+      required:
+        - variant-id
+        - size
+      properties:
+        variant-id:
+          $ref: '#/components/schemas/CatalogKey'
+        size:
+          $ref: '#/components/schemas/AnalyticsShopValue'
+        length:
+          $ref: '#/components/schemas/AnalyticsShopValue'
+      description: 'A variant: its ID with its size, and its length where the product has one.'
+    AnalyticsViewStep:
+      type: string
+      enum:
+        - intro
+        - photo
+        - height
+        - variant-selection
+        - try-on
+      description: The screen that was showing.
     Body:
       type: object
       required:
@@ -2000,6 +2188,48 @@ components:
         - multiple_people
         - feet_not_visible
       description: Reasons a photo can't make a body.
+    CartItemAddedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - cart-item-added
+        id:
+          type: string
+          format: uuid
+          description: 'UUID v4, created when the step happens and kept with it. A retry sends the same `id`: events with the same `id` are deduplicated.'
+        data:
+          $ref: '#/components/schemas/AnalyticsProductSize'
+      description: The shop's cart confirms the item.
+      x-event-scope: either
+      x-event-group: Cart and order
+    CatalogKey:
+      type: string
+      minLength: 1
+      maxLength: 64
+      pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]*$
+    ConsentGrantedEvent:
+      type: object
+      required:
+        - name
+        - id
+      properties:
+        name:
+          type: string
+          enum:
+            - consent-granted
+        id:
+          type: string
+          format: uuid
+          description: 'UUID v4, created when the step happens and kept with it. A retry sends the same `id`: events with the same `id` are deduplicated.'
+      description: The shopper gives consent and the session is created.
+      x-event-scope: visit
+      x-event-group: Intro and session
     ConsentRequiredProblem:
       type: object
       required:
@@ -2045,6 +2275,9 @@ components:
         consentHash:
           type: string
           description: 'Which of our consent texts the shopper agreed to: the hash our docs show for its version and language.'
+        analyticsObjection:
+          type: boolean
+          description: "The shopper objected to analytics visits. Then studio vaai records no visit for this session: none of its own steps, and none of the events the shop sends for it, also after the session ended. Leave it out or send `false` when the shopper didn't object."
       description: The shopper's consent to process their photo and body measurements.
     CreateTryOnBody:
       type: object
@@ -2065,6 +2298,67 @@ components:
           type: string
           description: "`id` of one of the product's variants."
       description: The body revision and variant to render.
+    EntrypointShownEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - entrypoint-shown
+        id:
+          type: string
+          format: uuid
+          description: 'UUID v4, created when the step happens and kept with it. A retry sends the same `id`: events with the same `id` are deduplicated.'
+        data:
+          type: object
+          properties:
+            product-id:
+              $ref: '#/components/schemas/AnalyticsShopValue'
+            entry:
+              $ref: '#/components/schemas/AnalyticsShopValue'
+          required:
+            - product-id
+            - entry
+      description: The try-on button appears on a product page.
+      x-event-scope: standalone
+      x-event-group: Storefront
+    ExperimentAssignedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - experiment-assigned
+        id:
+          type: string
+          format: uuid
+          description: 'UUID v4, created when the step happens and kept with it. A retry sends the same `id`: events with the same `id` are deduplicated.'
+        data:
+          type: object
+          properties:
+            experiment:
+              type: string
+              enum:
+                - try-on-enabled
+            variant:
+              type: string
+              enum:
+                - enabled
+                - disabled
+          required:
+            - experiment
+            - variant
+      description: The shop puts the shopper into an A/B group.
+      x-event-scope: standalone
+      x-event-group: Storefront
     FitAnalysis:
       type: object
       required:
@@ -2205,6 +2499,65 @@ components:
       allOf:
         - $ref: '#/components/schemas/ProblemDetails'
       description: 'The height could not be set. The body exists and is unchanged: set a height on it with `setBodyHeight`.'
+    HeightFailedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - height-failed
+        id:
+          type: string
+          format: uuid
+          description: 'UUID v4, created when the step happens and kept with it. A retry sends the same `id`: events with the same `id` are deduplicated.'
+        data:
+          type: object
+          properties:
+            reason:
+              $ref: '#/components/schemas/AnalyticsFailureReason'
+          required:
+            - reason
+      description: The height could not be saved.
+      x-event-scope: visit
+      x-event-group: Height
+    HeightSetEvent:
+      type: object
+      required:
+        - name
+        - id
+      properties:
+        name:
+          type: string
+          enum:
+            - height-set
+        id:
+          type: string
+          format: uuid
+          description: 'UUID v4, created when the step happens and kept with it. A retry sends the same `id`: events with the same `id` are deduplicated.'
+      description: The height was applied. The event never holds the height.
+      x-event-scope: visit
+      x-event-group: Height
+    HeightStepShownEvent:
+      type: object
+      required:
+        - name
+        - id
+      properties:
+        name:
+          type: string
+          enum:
+            - height-step-shown
+        id:
+          type: string
+          format: uuid
+          description: 'UUID v4, created when the step happens and kept with it. A retry sends the same `id`: events with the same `id` are deduplicated.'
+      description: The height screen appears.
+      x-event-scope: visit
+      x-event-group: Height
     IdempotencyKeyMismatchProblem:
       type: object
       required:
@@ -2217,6 +2570,23 @@ components:
       allOf:
         - $ref: '#/components/schemas/ProblemDetails'
       description: The `Idempotency-Key` belongs to a try-on of another body, revision, product or variant. Use the same key only to retry the same request, and a new one for a new request.
+    IgnoredEvent:
+      type: object
+      required:
+        - id
+        - reason
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The event's `id`.
+        reason:
+          type: string
+          enum:
+            - recorded-by-studio-vaai
+            - analytics-objection
+          description: '`recorded-by-studio-vaai`: studio vaai records this step itself. `analytics-objection`: the shopper objected to analytics visits.'
+      description: An event that was accepted but not recorded, and why.
     ImageMetadata:
       type: object
       required:
@@ -2281,6 +2651,23 @@ components:
       allOf:
         - $ref: '#/components/schemas/ProblemDetails'
       description: The request failed because of an internal failure. It may be retried.
+    IntroShownEvent:
+      type: object
+      required:
+        - name
+        - id
+      properties:
+        name:
+          type: string
+          enum:
+            - intro-shown
+        id:
+          type: string
+          format: uuid
+          description: 'UUID v4, created when the step happens and kept with it. A retry sends the same `id`: events with the same `id` are deduplicated.'
+      description: The intro screen appears.
+      x-event-scope: visit
+      x-event-group: Intro and session
     InvalidBodyIdProblem:
       type: object
       required:
@@ -2425,6 +2812,173 @@ components:
       allOf:
         - $ref: '#/components/schemas/ProblemDetails'
       description: '`variantId` is not a variant id.'
+    OrderPlacedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - order-placed
+        id:
+          type: string
+          format: uuid
+          description: 'UUID v4, created when the step happens and kept with it. A retry sends the same `id`: events with the same `id` are deduplicated.'
+        data:
+          $ref: '#/components/schemas/AnalyticsProductSize'
+      description: The shop confirms the order. Send one event per ordered product and size.
+      x-event-scope: either
+      x-event-group: Cart and order
+    PhotoAcceptedEvent:
+      type: object
+      required:
+        - name
+        - id
+      properties:
+        name:
+          type: string
+          enum:
+            - photo-accepted
+        id:
+          type: string
+          format: uuid
+          description: 'UUID v4, created when the step happens and kept with it. A retry sends the same `id`: events with the same `id` are deduplicated.'
+        data:
+          type: object
+          properties:
+            source:
+              $ref: '#/components/schemas/AnalyticsPhotoSource'
+      description: The photo passed our checks.
+      x-event-scope: visit
+      x-event-group: Photo
+    PhotoFailedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - photo-failed
+        id:
+          type: string
+          format: uuid
+          description: 'UUID v4, created when the step happens and kept with it. A retry sends the same `id`: events with the same `id` are deduplicated.'
+        data:
+          type: object
+          properties:
+            reason:
+              $ref: '#/components/schemas/AnalyticsFailureReason'
+          required:
+            - reason
+      description: The photo check broke. There is no answer about the photo.
+      x-event-scope: visit
+      x-event-group: Photo
+    PhotoRejectedEvent:
+      type: object
+      required:
+        - name
+        - id
+      properties:
+        name:
+          type: string
+          enum:
+            - photo-rejected
+        id:
+          type: string
+          format: uuid
+          description: 'UUID v4, created when the step happens and kept with it. A retry sends the same `id`: events with the same `id` are deduplicated.'
+        data:
+          type: object
+          properties:
+            source:
+              $ref: '#/components/schemas/AnalyticsPhotoSource'
+      description: The photo did not pass our checks.
+      x-event-scope: visit
+      x-event-group: Photo
+    PhotoSourceCancelledEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - photo-source-cancelled
+        id:
+          type: string
+          format: uuid
+          description: 'UUID v4, created when the step happens and kept with it. A retry sends the same `id`: events with the same `id` are deduplicated.'
+        data:
+          type: object
+          properties:
+            source:
+              $ref: '#/components/schemas/AnalyticsPhotoSource'
+          required:
+            - source
+      description: The camera or the photo library is left without a photo.
+      x-event-scope: visit
+      x-event-group: Photo
+    PhotoSourceFailedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - photo-source-failed
+        id:
+          type: string
+          format: uuid
+          description: 'UUID v4, created when the step happens and kept with it. A retry sends the same `id`: events with the same `id` are deduplicated.'
+        data:
+          type: object
+          properties:
+            source:
+              $ref: '#/components/schemas/AnalyticsPhotoSource'
+            reason:
+              $ref: '#/components/schemas/AnalyticsFailureReason'
+          required:
+            - source
+            - reason
+      description: The camera or the photo library did not work, for example without permission.
+      x-event-scope: visit
+      x-event-group: Photo
+    PhotoSourceOpenedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - photo-source-opened
+        id:
+          type: string
+          format: uuid
+          description: 'UUID v4, created when the step happens and kept with it. A retry sends the same `id`: events with the same `id` are deduplicated.'
+        data:
+          type: object
+          properties:
+            source:
+              $ref: '#/components/schemas/AnalyticsPhotoSource'
+          required:
+            - source
+      description: The shopper chooses the camera or the photo library.
+      x-event-scope: visit
+      x-event-group: Photo
     PrepareBodyUploadBody:
       type: object
       required:
@@ -2539,6 +3093,61 @@ components:
       allOf:
         - $ref: '#/components/schemas/ProblemDetails'
       description: Too many requests for this secret key, or too many without a valid one from this IP address. Retry after the number of seconds in `Retry-After`.
+    ReportEventsBody:
+      type: object
+      required:
+        - events
+      properties:
+        sessionId:
+          type: string
+          description: The session the steps belong to, also once it has ended, such as for an order placed later. Leave it out for steps without a session.
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportedEvent'
+          minItems: 1
+          maxItems: 256
+          description: 1 to 256 events in the order they happened. No event `id` appears twice.
+      description: Steps the shop saw, for one session or for none.
+    ReportedEvent:
+      anyOf:
+        - $ref: '#/components/schemas/EntrypointShownEvent'
+        - $ref: '#/components/schemas/ExperimentAssignedEvent'
+        - $ref: '#/components/schemas/ViewOpenedEvent'
+        - $ref: '#/components/schemas/ViewClosedEvent'
+        - $ref: '#/components/schemas/IntroShownEvent'
+        - $ref: '#/components/schemas/ConsentGrantedEvent'
+        - $ref: '#/components/schemas/SessionFailedEvent'
+        - $ref: '#/components/schemas/PhotoSourceOpenedEvent'
+        - $ref: '#/components/schemas/PhotoSourceCancelledEvent'
+        - $ref: '#/components/schemas/PhotoSourceFailedEvent'
+        - $ref: '#/components/schemas/PhotoAcceptedEvent'
+        - $ref: '#/components/schemas/PhotoRejectedEvent'
+        - $ref: '#/components/schemas/PhotoFailedEvent'
+        - $ref: '#/components/schemas/HeightStepShownEvent'
+        - $ref: '#/components/schemas/HeightSetEvent'
+        - $ref: '#/components/schemas/HeightFailedEvent'
+        - $ref: '#/components/schemas/VariantSelectionShownEvent'
+        - $ref: '#/components/schemas/SizesEvaluatedEvent'
+        - $ref: '#/components/schemas/VariantChangedEvent'
+        - $ref: '#/components/schemas/TryOnStartedEvent'
+        - $ref: '#/components/schemas/TryOnRefusedEvent'
+        - $ref: '#/components/schemas/TryOnFailedEvent'
+        - $ref: '#/components/schemas/TryOnResultShownEvent'
+        - $ref: '#/components/schemas/CartItemAddedEvent'
+        - $ref: '#/components/schemas/OrderPlacedEvent'
+      description: One step of a shopper's visit that the shop saw, as the event catalogue defines it.
+    ReportedEvents:
+      type: object
+      required:
+        - ignored
+      properties:
+        ignored:
+          type: array
+          items:
+            $ref: '#/components/schemas/IgnoredEvent'
+          description: The accepted events that are not recorded. Empty when every event is recorded.
+      description: The events were accepted.
     SecretKeyProblem:
       type: object
       required:
@@ -2591,6 +3200,31 @@ components:
       allOf:
         - $ref: '#/components/schemas/ProblemDetails'
       description: "The session ended: it was deleted, or not used for 60 minutes. Its bodies and try-ons can't be used any more. Create a new session, with the shopper's consent again."
+    SessionFailedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - session-failed
+        id:
+          type: string
+          format: uuid
+          description: 'UUID v4, created when the step happens and kept with it. A retry sends the same `id`: events with the same `id` are deduplicated.'
+        data:
+          type: object
+          properties:
+            reason:
+              $ref: '#/components/schemas/AnalyticsFailureReason'
+          required:
+            - reason
+      description: The session could not be created.
+      x-event-scope: visit
+      x-event-group: Intro and session
     SessionNotFoundProblem:
       type: object
       required:
@@ -2661,6 +3295,42 @@ components:
             type: string
           description: 'For a refused size: the nearest size in the right direction (larger for `too_small`, smaller for `too_large`) whose verdict in this response is `allowed`, keeping every other axis. Absent when your shop sells none, and for allowed sizes.'
       description: Whether one size can be tried on, and where to go instead.
+    SizesEvaluatedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - sizes-evaluated
+        id:
+          type: string
+          format: uuid
+          description: 'UUID v4, created when the step happens and kept with it. A retry sends the same `id`: events with the same `id` are deduplicated.'
+        data:
+          type: object
+          properties:
+            recommended-size:
+              allOf:
+                - $ref: '#/components/schemas/AnalyticsShopValue'
+              description: The size that fits best, when the evaluation names one.
+            refused-sizes:
+              type: array
+              items:
+                $ref: '#/components/schemas/AnalyticsShopValue'
+              maxItems: 64
+              description: The sizes our rules refuse to try on. Empty when none is refused.
+            no-suitable-size:
+              type: boolean
+              description: '`true` when no size can be tried on.'
+          required:
+            - refused-sizes
+      description: The size evaluation arrives. Sizes are the shop's own size values.
+      x-event-scope: visit
+      x-event-group: Selection and sizes
     SubjectBand:
       type: object
       required:
@@ -2708,6 +3378,39 @@ components:
           description: "**Coming soon:** this will still change, so don't build on it yet. How the size fits the shopper. Only with `include=fitAnalysis`, and absent when the fit could not be judged."
           x-coming-soon: true
       description: A finished try-on.
+    TryOnFailedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - try-on-failed
+        id:
+          type: string
+          format: uuid
+          description: 'UUID v4, created when the step happens and kept with it. A retry sends the same `id`: events with the same `id` are deduplicated.'
+        data:
+          type: object
+          properties:
+            variant-id:
+              $ref: '#/components/schemas/CatalogKey'
+            size:
+              $ref: '#/components/schemas/AnalyticsShopValue'
+            length:
+              $ref: '#/components/schemas/AnalyticsShopValue'
+            reason:
+              $ref: '#/components/schemas/AnalyticsFailureReason'
+          required:
+            - variant-id
+            - size
+            - reason
+      description: The try-on broke. There is no answer about the size.
+      x-event-scope: visit
+      x-event-group: Try-on
     TryOnNotFoundProblem:
       type: object
       required:
@@ -2729,6 +3432,59 @@ components:
           type: string
           description: One of your products, the one the shopper will most likely try on next.
       description: Prepares a try-on of a product in the background, so the next try-on of it is faster.
+    TryOnRefusedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - try-on-refused
+        id:
+          type: string
+          format: uuid
+          description: 'UUID v4, created when the step happens and kept with it. A retry sends the same `id`: events with the same `id` are deduplicated.'
+        data:
+          type: object
+          properties:
+            variant-id:
+              $ref: '#/components/schemas/CatalogKey'
+            size:
+              $ref: '#/components/schemas/AnalyticsShopValue'
+            length:
+              $ref: '#/components/schemas/AnalyticsShopValue'
+            reason:
+              $ref: '#/components/schemas/AnalyticsRefusalReason'
+          required:
+            - variant-id
+            - size
+            - reason
+      description: Our rules refuse the try-on.
+      x-event-scope: visit
+      x-event-group: Try-on
+    TryOnResultShownEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - try-on-result-shown
+        id:
+          type: string
+          format: uuid
+          description: 'UUID v4, created when the step happens and kept with it. A retry sends the same `id`: events with the same `id` are deduplicated.'
+        data:
+          $ref: '#/components/schemas/AnalyticsVariant'
+      description: The shopper sees the finished image.
+      x-event-scope: visit
+      x-event-group: Try-on
     TryOnSizeRejectedProblem:
       type: object
       required:
@@ -2759,6 +3515,41 @@ components:
       allOf:
         - $ref: '#/components/schemas/ProblemDetails'
       description: 'The size was refused for this body: `getSizeEvaluation` reports it as refused, or rendering found it too large. Offer `alternative`.'
+    TryOnStartedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - try-on-started
+        id:
+          type: string
+          format: uuid
+          description: 'UUID v4, created when the step happens and kept with it. A retry sends the same `id`: events with the same `id` are deduplicated.'
+        data:
+          type: object
+          properties:
+            variant-id:
+              $ref: '#/components/schemas/CatalogKey'
+            size:
+              $ref: '#/components/schemas/AnalyticsShopValue'
+            length:
+              $ref: '#/components/schemas/AnalyticsShopValue'
+            origin:
+              type: string
+              enum:
+                - shopper
+                - automatic
+          required:
+            - variant-id
+            - size
+      description: A new try-on begins. A repeated request does not count.
+      x-event-scope: visit
+      x-event-group: Try-on
     UnsupportedApiVersionProblem:
       type: object
       required:
@@ -2834,6 +3625,26 @@ components:
       allOf:
         - $ref: '#/components/schemas/ProblemDetails'
       description: "The session has no upload with this `stagingKey`: the device hasn't uploaded the photo, or it was already used."
+    VariantChangedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - variant-changed
+        id:
+          type: string
+          format: uuid
+          description: 'UUID v4, created when the step happens and kept with it. A retry sends the same `id`: events with the same `id` are deduplicated.'
+        data:
+          $ref: '#/components/schemas/AnalyticsVariant'
+      description: The shopper picks another variant.
+      x-event-scope: visit
+      x-event-group: Selection and sizes
     VariantNotFoundProblem:
       type: object
       required:
@@ -2846,6 +3657,75 @@ components:
       allOf:
         - $ref: '#/components/schemas/ProblemDetails'
       description: The product has no such variant.
+    VariantSelectionShownEvent:
+      type: object
+      required:
+        - name
+        - id
+      properties:
+        name:
+          type: string
+          enum:
+            - variant-selection-shown
+        id:
+          type: string
+          format: uuid
+          description: 'UUID v4, created when the step happens and kept with it. A retry sends the same `id`: events with the same `id` are deduplicated.'
+      description: The screen for size and colour appears.
+      x-event-scope: visit
+      x-event-group: Selection and sizes
+    ViewClosedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - view-closed
+        id:
+          type: string
+          format: uuid
+          description: 'UUID v4, created when the step happens and kept with it. A retry sends the same `id`: events with the same `id` are deduplicated.'
+        data:
+          type: object
+          properties:
+            step:
+              $ref: '#/components/schemas/AnalyticsViewStep'
+          required:
+            - step
+      description: The widget closes.
+      x-event-scope: visit
+      x-event-group: Storefront
+    ViewOpenedEvent:
+      type: object
+      required:
+        - name
+        - id
+        - data
+      properties:
+        name:
+          type: string
+          enum:
+            - view-opened
+        id:
+          type: string
+          format: uuid
+          description: 'UUID v4, created when the step happens and kept with it. A retry sends the same `id`: events with the same `id` are deduplicated.'
+        data:
+          type: object
+          properties:
+            product-id:
+              $ref: '#/components/schemas/AnalyticsShopValue'
+            entry:
+              $ref: '#/components/schemas/AnalyticsShopValue'
+          required:
+            - product-id
+      description: The widget opens.
+      x-event-scope: visit
+      x-event-group: Storefront
   securitySchemes:
     BearerAuth:
       type: http

@@ -11,6 +11,9 @@ namespace StudioVaaiServer {
 
     @doc("Which of our consent texts the shopper agreed to: the hash our docs show for its version and language.")
     consentHash: string;
+
+    @doc("The shopper objected to analytics visits. Then studio vaai records no visit for this session: none of its own steps, and none of the events the shop sends for it, also after the session ended. Leave it out or send `false` when the shopper didn't object.")
+    analyticsObjection?: boolean;
   }
 
   @doc("One shopper's session with your shop: the owner of their photos, bodies and try-ons. Photos and bodies are deleted at the latest 90 minutes after the session's last use, try-ons 60 days after they were made.")
