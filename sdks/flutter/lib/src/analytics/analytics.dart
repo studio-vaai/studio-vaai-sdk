@@ -12,8 +12,9 @@ import '../transport.dart';
 /// The default collector, as the web's.
 const defaultAnalyticsBaseUrl = 'https://a.studio-vaai.com';
 
-/// A product added to the cart or ordered, by the shop's product ID and the
-/// variant's foreign IDs by axis (`size`, `colorway`, and any other axis).
+/// A product added to the cart or ordered, by its `productId` as the client API
+/// names it (not the storefront's product ID) and the variant's foreign IDs by
+/// axis (`size`, `colorway`, and any other axis).
 /// Analytics sends the product ID, the `size`, and the `length` or `style`
 /// where the variant has one.
 final class CommerceAnalyticsEvent {

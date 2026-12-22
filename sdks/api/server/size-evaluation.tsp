@@ -43,7 +43,7 @@ namespace StudioVaaiServer {
     @route("/products/{productId}/size-evaluation")
     @operationId("getSizeEvaluation")
     @summary("Evaluate a product's sizes")
-    @doc("Tells for each size your shop sells whether it can be tried on, by the rule `createTryOn` refuses sizes with before it renders. Coming soon: `include=recommendation` adds the size that fits best.")
+    @doc("Tells for each size the shop sells whether it can be tried on, by the rule `createTryOn` refuses sizes with before it renders. An evaluation is a use of the session: it moves the session's end to 60 minutes later. Coming soon: `include=recommendation` adds the size that fits best.")
     getSizeEvaluation(
       ...ApiVersionHeader,
       @path productId: string,

@@ -679,7 +679,7 @@ paths:
     get:
       operationId: getSizeEvaluation
       summary: Evaluate a product's sizes
-      description: 'Tells for each size your shop sells whether it can be tried on, by the rule `createTryOn` refuses sizes with before it renders. Coming soon: `include=recommendation` adds the size that fits best.'
+      description: "Tells for each size the shop sells whether it can be tried on, by the rule `createTryOn` refuses sizes with before it renders. An evaluation is a use of the session: it moves the session's end to 60 minutes later. Coming soon: `include=recommendation` adds the size that fits best."
       parameters:
         - $ref: '#/components/parameters/ApiVersionHeader'
         - name: productId
@@ -2008,7 +2008,9 @@ components:
         - size
       properties:
         product-id:
-          $ref: '#/components/schemas/AnalyticsShopValue'
+          allOf:
+            - $ref: '#/components/schemas/AnalyticsShopValue'
+          description: "The product's ID: the `productId` the client API and the server API name the product by."
         size:
           $ref: '#/components/schemas/AnalyticsShopValue'
         length:
@@ -2028,9 +2030,10 @@ components:
       maxLength: 64
       pattern: ^[^\u0000-\u001F\u007F-\u009F]+$
       description: |-
-        A value the shop writes itself: a product ID, an entry point's label, a size or a length,
-        such as `shirt-1`, `product page`, `M`, `36/38` or `One Size`. Text of 1 to 64 characters,
-        without control characters such as line breaks or tabs.
+        Text of 1 to 64 characters, without control characters such as line breaks or tabs. An entry
+        point's label, a size and a length are the shop's own text, such as `product page`, `M`,
+        `36/38` or `One Size`. `product-id` is the product's ID: the `productId` the client API and
+        the server API name the product by.
     AnalyticsVariant:
       type: object
       required:
@@ -2317,7 +2320,9 @@ components:
           type: object
           properties:
             product-id:
-              $ref: '#/components/schemas/AnalyticsShopValue'
+              allOf:
+                - $ref: '#/components/schemas/AnalyticsShopValue'
+              description: "The product's ID: the `productId` the client API and the server API name the product by."
             entry:
               $ref: '#/components/schemas/AnalyticsShopValue'
           required:
@@ -3186,7 +3191,7 @@ components:
         expiresAt:
           type: string
           format: date-time
-          description: When the session ends unless it is used again (UTC). Creating a body, setting a height and creating a try-on move it to 60 minutes later.
+          description: When the session ends unless it is used again (UTC). Creating a body, setting a height, evaluating a product's sizes and creating a try-on move it to 60 minutes later.
       description: "One shopper's session with your shop: the owner of their photos, bodies and try-ons. Photos and bodies are deleted at the latest 90 minutes after the session's last use, try-ons 60 days after they were made."
     SessionExpiredProblem:
       type: object
@@ -3313,6 +3318,10 @@ components:
         data:
           type: object
           properties:
+            product-id:
+              allOf:
+                - $ref: '#/components/schemas/AnalyticsShopValue'
+              description: 'The product evaluated: its ID, the `productId` the client API and the server API name the product by.'
             recommended-size:
               allOf:
                 - $ref: '#/components/schemas/AnalyticsShopValue'
@@ -3321,12 +3330,12 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/AnalyticsShopValue'
-              maxItems: 64
               description: The sizes our rules refuse to try on. Empty when none is refused.
             no-suitable-size:
               type: boolean
               description: '`true` when no size can be tried on.'
           required:
+            - product-id
             - refused-sizes
       description: The size evaluation arrives. Sizes are the shop's own size values.
       x-event-scope: visit
@@ -3718,7 +3727,9 @@ components:
           type: object
           properties:
             product-id:
-              $ref: '#/components/schemas/AnalyticsShopValue'
+              allOf:
+                - $ref: '#/components/schemas/AnalyticsShopValue'
+              description: "The product's ID: the `productId` the client API and the server API name the product by."
             entry:
               $ref: '#/components/schemas/AnalyticsShopValue'
           required:

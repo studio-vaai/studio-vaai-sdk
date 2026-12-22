@@ -47,8 +47,6 @@ pub const MAX_AGE_SECONDS: i32 = 4 * 60 * 60;
 /// `keepalive` request, which browsers cap at 64 KiB; the room above this,
 /// up to the collector's 64 KiB, stays for the visit's closing.
 pub const MAX_BYTES: usize = 60 * 1024;
-/// The most sizes one event names.
-const MAX_SIZES: usize = 64;
 /// The longest value the shop writes itself, in characters (code points).
 const MAX_SHOP_VALUE_CHARS: usize = 64;
 
@@ -79,8 +77,9 @@ pub struct FreshIds {
     pub event: Option<RandomId>,
 }
 
-/// A cart item or an order, as the shop names it: its product, and the
-/// variant's item on each axis. The shop's cart does not know our variant ID.
+/// A cart item or an order: its product by the product's ID as the APIs name
+/// it, the same as `view-opened`'s, and the variant's item on each axis. The
+/// shop's cart does not know the variant ID.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CommerceItem {
     pub product_id: String,
@@ -172,10 +171,10 @@ struct Visit {
 // Additions and functions
 // ---------------------------------------------------------------------------
 
-/// Whether a value the shop writes itself, such as a product ID, an entry
-/// point's label, a size or a length ("shirt-1", "product page", "36/38",
-/// "Größe 36"), is one the collector takes: 1 to 64 characters, none a
-/// control character.
+/// Whether a value an event holds as text, such as a product ID or what the
+/// shop writes itself, an entry point's label, a size or a length ("product
+/// page", "36/38", "Größe 36"), is one the collector takes: 1 to 64
+/// characters, none a control character.
 pub fn shop_value(value: &str) -> bool {
     let count = value.chars().count();
     (1..=MAX_SHOP_VALUE_CHARS).contains(&count) && !value.chars().any(char::is_control)
@@ -596,12 +595,13 @@ impl Visit {
                         refused_sizes.push(size);
                     }
                 }
-                refused_sizes.truncate(MAX_SIZES);
                 VisitEvent::SizesEvaluatedEvent {
                     event: SizesEvaluatedEvent {
                         id,
                         at,
                         data: SizesEvaluatedEventData {
+                            // The product `view-opened` named: the visit's own.
+                            product_id: self.product_id.to_string(),
                             recommended_size: recommended
                                 .as_ref()
                                 .and_then(|each| size(&each.foreign_ids)),

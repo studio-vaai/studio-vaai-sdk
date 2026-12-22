@@ -3582,6 +3582,7 @@ impl crate::runtime::WireModel for AnalyticsEventProblem {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct EntrypointShownEventData {
+    /// The product's ID: the `productId` the client API and the server API name the product by.
     #[serde(rename = "product-id")]
     pub product_id: String,
     #[serde(rename = "entry")]
@@ -3689,6 +3690,7 @@ impl crate::runtime::WireModel for ExperimentAssignedEvent {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct ViewOpenedEventData {
+    /// The product's ID: the `productId` the client API and the server API name the product by.
     #[serde(rename = "product-id")]
     pub product_id: String,
     #[serde(rename = "entry", default, skip_serializing_if = "Option::is_none")]
@@ -4310,6 +4312,9 @@ impl crate::runtime::WireModel for VariantSelectionShownEvent {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct SizesEvaluatedEventData {
+    /// The product evaluated: its ID, the `productId` the client API and the server API name the product by.
+    #[serde(rename = "product-id")]
+    pub product_id: String,
     /// The size that fits best, when the evaluation names one.
     #[serde(rename = "recommended-size", default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "uniffi", uniffi(default))]
@@ -4600,6 +4605,7 @@ impl crate::runtime::WireModel for CartItemAddRequestedEvent {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct AnalyticsProductSize {
+    /// The product's ID: the `productId` the client API and the server API name the product by.
     #[serde(rename = "product-id")]
     pub product_id: String,
     #[serde(rename = "size")]
@@ -4614,7 +4620,8 @@ impl crate::runtime::WireModel for AnalyticsProductSize {
     const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
 }
 
-/// The shop's cart confirms the item. Use the visit while its page is still open.
+/// The shop's cart confirms the item. `product-id` is the product's `productId`, as the client API
+/// and the server API name it. Use the visit while its page is still open.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct CartItemAddedEvent {
@@ -4635,8 +4642,9 @@ impl crate::runtime::WireModel for CartItemAddedEvent {
     const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[];
 }
 
-/// The shop confirms the order. Send one event per ordered product and size. Use the visit while
-/// its page is still open.
+/// The shop confirms the order. Send one event per ordered product and size. `product-id` is the
+/// product's `productId`, as the client API and the server API name it. Use the visit while its
+/// page is still open.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct OrderPlacedEvent {
@@ -5695,7 +5703,7 @@ impl ApiClient {
         get_product_details_response(&response)
     }
 
-    /// Tells for each size your shop sells whether it can be tried on, by the rule `createTryOn` refuses sizes with before it renders. Coming soon: `include=recommendation` adds the size that fits best.
+    /// Tells for each size the shop sells whether it can be tried on, by the rule `createTryOn` refuses sizes with before it renders. An evaluation is a use of the session: it moves the session's end to 60 minutes later. Coming soon: `include=recommendation` adds the size that fits best.
     pub async fn get_size_evaluation(&self, product_id: String, body_id: String, body_revision_id: Option<String>, include: Option<String>) -> Result<SizeEvaluation, ApiError> {
         let request = get_size_evaluation_request(&self.context(), &product_id, &body_id, body_revision_id, include)?;
         let response = self.send(request).await?;

@@ -3777,7 +3777,11 @@ describe("result recovery and height navigation", () => {
           expect.arrayContaining([
             expect.objectContaining({
               name: "sizes-evaluated",
-              data: { "recommended-size": "M", "refused-sizes": [] },
+              data: {
+                "product-id": expect.any(String),
+                "recommended-size": "M",
+                "refused-sizes": [],
+              },
             }),
             expect.objectContaining({
               name: "cart-item-added",

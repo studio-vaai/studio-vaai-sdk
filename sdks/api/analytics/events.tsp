@@ -11,9 +11,10 @@ namespace StudioVaaiAnalyticsEvents {
   @minLength(1) @maxLength(64) @pattern("^[A-Za-z0-9][A-Za-z0-9_.:-]*$") scalar CatalogKey extends string;
 
   /**
-   * A value the shop writes itself: a product ID, an entry point's label, a size or a length,
-   * such as `shirt-1`, `product page`, `M`, `36/38` or `One Size`. Text of 1 to 64 characters,
-   * without control characters such as line breaks or tabs.
+   * Text of 1 to 64 characters, without control characters such as line breaks or tabs. An entry
+   * point's label, a size and a length are the shop's own text, such as `product page`, `M`,
+   * `36/38` or `One Size`. `product-id` is the product's ID: the `productId` the client API and
+   * the server API name the product by.
    */
   @friendlyName("AnalyticsShopValue")
   @minLength(1) @maxLength(64) @pattern("^[^\\u0000-\\u001F\\u007F-\\u009F]+$")
@@ -62,6 +63,7 @@ namespace StudioVaaiAnalyticsEvents {
    */
   @friendlyName("AnalyticsProductSize")
   model AnalyticsProductSize {
+    /** The product's ID: the `productId` the client API and the server API name the product by. */
     `product-id`: AnalyticsShopValue;
     size: AnalyticsShopValue;
     length?: AnalyticsShopValue;
@@ -73,7 +75,11 @@ namespace StudioVaaiAnalyticsEvents {
   model EntrypointShownEvent {
     name: "entrypoint-shown";
     ...AnalyticsEventId;
-    data: { `product-id`: AnalyticsShopValue; entry: AnalyticsShopValue; };
+    data: {
+      /** The product's ID: the `productId` the client API and the server API name the product by. */
+      `product-id`: AnalyticsShopValue;
+      entry: AnalyticsShopValue;
+    };
   }
 
   /** The shop puts the shopper into an A/B group. */
@@ -92,7 +98,11 @@ namespace StudioVaaiAnalyticsEvents {
     name: "view-opened";
     ...AnalyticsEventId;
     ...Timing;
-    data: { `product-id`: AnalyticsShopValue; entry?: AnalyticsShopValue; };
+    data: {
+      /** The product's ID: the `productId` the client API and the server API name the product by. */
+      `product-id`: AnalyticsShopValue;
+      entry?: AnalyticsShopValue;
+    };
   }
 
   /** The widget closes. */
@@ -248,10 +258,12 @@ namespace StudioVaaiAnalyticsEvents {
     ...AnalyticsEventId;
     ...Timing;
     data: {
+      /** The product evaluated: its ID, the `productId` the client API and the server API name the product by. */
+      `product-id`: AnalyticsShopValue;
       /** The size that fits best, when the evaluation names one. */
       `recommended-size`?: AnalyticsShopValue;
       /** The sizes our rules refuse to try on. Empty when none is refused. */
-      @maxItems(64) `refused-sizes`: AnalyticsShopValue[];
+      `refused-sizes`: AnalyticsShopValue[];
       /** `true` when no size can be tried on. */
       `no-suitable-size`?: boolean;
     };
@@ -317,7 +329,10 @@ namespace StudioVaaiAnalyticsEvents {
     data: AnalyticsVariant;
   }
 
-  /** The shop's cart confirms the item. Use the visit while its page is still open. */
+  /**
+   * The shop's cart confirms the item. `product-id` is the product's `productId`, as the client API
+   * and the server API name it. Use the visit while its page is still open.
+   */
   @extension("x-event-group", "Cart and order")
   @extension("x-event-scope", "either")
   model CartItemAddedEvent<Timing extends {}> {
@@ -328,8 +343,9 @@ namespace StudioVaaiAnalyticsEvents {
   }
 
   /**
-   * The shop confirms the order. Send one event per ordered product and size. Use the visit while
-   * its page is still open.
+   * The shop confirms the order. Send one event per ordered product and size. `product-id` is the
+   * product's `productId`, as the client API and the server API name it. Use the visit while its
+   * page is still open.
    */
   @extension("x-event-group", "Cart and order")
   @extension("x-event-scope", "either")

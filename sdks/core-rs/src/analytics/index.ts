@@ -12,6 +12,7 @@ export interface AnalyticsOptions {
 
 /** A product added to the cart or ordered. */
 export interface CommerceAnalyticsEvent {
+  /** The product's `productId`, as the client API names it; not the storefront's product ID. */
   productId: string;
   /** The variant's item on each axis, such as `{ size: "M", colorway: "blue" }`. */
   foreignIds: Readonly<Record<string, string>>;

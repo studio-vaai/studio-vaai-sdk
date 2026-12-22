@@ -91,8 +91,10 @@ void main() {
     // Every event has its own random ID.
     expect({for (final event in collector.visit) event['id']}, hasLength(collector.visit.length));
     expect(collector.visit.first['at'], 0);
-    expect((collector.visit.first['data']! as Map)['product-id'], isNotEmpty);
+    final productId = (collector.visit.first['data']! as Map)['product-id'];
+    expect(productId, isNotEmpty);
     expect(collector.visit.firstWhere((e) => e['name'] == 'sizes-evaluated')['data'], {
+      'product-id': productId,
       'recommended-size': 'M',
       'refused-sizes': <String>[],
     });
@@ -176,6 +178,7 @@ void main() {
     await close(tester);
     await deliver(tester);
     expect(collector.visit.firstWhere((e) => e['name'] == 'sizes-evaluated')['data'], {
+      'product-id': (collector.visit.first['data']! as Map)['product-id'],
       'recommended-size': 'L',
       'refused-sizes': ['M'],
     });

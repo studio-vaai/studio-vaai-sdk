@@ -1309,7 +1309,7 @@ paths:
     get:
       operationId: getSizeEvaluation
       summary: Evaluate a product's sizes
-      description: 'Tells for each size your shop sells whether it can be tried on, by the rule `createTryOn` refuses sizes with before it renders. Coming soon: `include=recommendation` adds the size that fits best.'
+      description: "Tells for each size the shop sells whether it can be tried on, by the rule `createTryOn` refuses sizes with before it renders. An evaluation is a use of the session: it moves the session's end to 60 minutes later. Coming soon: `include=recommendation` adds the size that fits best."
       parameters:
         - $ref: '#/components/parameters/ApiVersionHeader'
         - $ref: '#/components/parameters/ClientApiKeyHeader'

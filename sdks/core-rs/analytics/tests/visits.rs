@@ -585,7 +585,7 @@ fn sends_one_opening_as_one_visit_and_late_commerce_with_it() {
         json!({ "name": "height-failed", "at": 12, "data": { "reason": "error" } }),
         json!({ "name": "height-failed", "at": 12, "data": { "reason": "unknown-outcome" } }),
         json!({ "name": "height-set", "at": 12 }),
-        json!({ "name": "sizes-evaluated", "at": 12, "data": { "recommended-size": "M", "refused-sizes": ["XS", "S"] } }),
+        json!({ "name": "sizes-evaluated", "at": 12, "data": { "product-id": shirt_id, "recommended-size": "M", "refused-sizes": ["XS", "S"] } }),
         json!({ "name": "variant-selection-shown", "at": 12 }),
         json!({ "name": "variant-changed", "at": 12, "data": m(small, "S") }),
         json!({ "name": "try-on-refused", "at": 14, "data": { "variant-id": small.to_string(), "size": "S", "reason": "fit-gate" } }),
@@ -757,7 +757,7 @@ fn ends_a_visit_at_the_next_opening_and_drops_one_older_than_four_hours() {
     host.wait(14_401);
     host.close(jeans, JourneyStep::Intro);
     host.cart(&jeans_id, &[("size", "32"), ("style", "l34")]);
-    // A product ID is the shop's own text.
+    // A product ID is checked only as text: 1 to 64 characters, no control character.
     host.cart("shop/item 1", &[("size", "M")]);
     host.cart("shop\titem", &[("size", "M")]);
 
@@ -765,7 +765,7 @@ fn ends_a_visit_at_the_next_opening_and_drops_one_older_than_four_hours() {
         json!({ "name": "view-opened", "at": 0, "data": { "product-id": jeans_id } }),
         json!({ "name": "variant-selection-shown", "at": 0 }),
         json!({ "name": "session-failed", "at": 0, "data": { "reason": "error" } }),
-        json!({ "name": "sizes-evaluated", "at": 0, "data": { "refused-sizes": [], "no-suitable-size": true } }),
+        json!({ "name": "sizes-evaluated", "at": 0, "data": { "product-id": jeans_id, "refused-sizes": [], "no-suitable-size": true } }),
         json!({ "name": "variant-changed", "at": 0, "data": { "variant-id": waist.to_string(), "size": "32", "length": "l34" } }),
     ];
     let hidden = events.clone();
@@ -838,7 +838,7 @@ fn names_sizes_as_the_catalog_writes_them() {
 
     let mut events = vec![
         json!({ "name": "view-opened", "at": 0, "data": { "product-id": dress_id, "entry": "product-page" } }),
-        json!({ "name": "sizes-evaluated", "at": 0, "data": { "recommended-size": "S = 36", "refused-sizes": ["36/38", "One Size", "Größe 36"] } }),
+        json!({ "name": "sizes-evaluated", "at": 0, "data": { "product-id": dress_id, "recommended-size": "S = 36", "refused-sizes": ["36/38", "One Size", "Größe 36"] } }),
     ];
     for (each, size) in variants.iter().zip(&sizes) {
         if analytics::shop_value(size) {
@@ -1227,7 +1227,7 @@ fn drops_the_visit_on_any_input_while_off() {
     assert_eq!(host.take(), Vec::<Value>::new());
 }
 
-/// The product ID and the entry point's label are the shop's own text: any
+/// The product ID and the entry point's label are checked only as text: any
 /// 1 to 64 characters without a control character.
 #[test]
 fn sends_an_entry_point_by_the_shops_own_text() {

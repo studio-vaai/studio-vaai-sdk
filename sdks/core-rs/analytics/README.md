@@ -36,8 +36,8 @@ A visit holds what one opening of the try-on did, and nothing that names the sho
 
 - **`RandomId`**: a UUID version 4.
 - **`FreshIds`**: the identifiers the host draws for one input: one for a visit it may open, one for an event it may record. Without one, what needs it is dropped.
-- **`CommerceItem`**: a cart item or an order as the shop names it: its product ID and the variant's item on each axis.
-- **Shop values**: what the shop writes itself, as it writes it: product IDs, entry points' labels, sizes and lengths ("shirt-1", "product page", "36/38", "Größe 36"). 1 to 64 characters, no control character; `shop_value` checks it, as the collector does.
+- **`CommerceItem`**: a cart item or an order: its product ID, the product's ID as the APIs name it (the same as `view-opened`'s), and the variant's item on each axis.
+- **Shop values**: text an event holds: product IDs, and what the shop writes itself, as it writes it: entry points' labels, sizes and lengths ("product page", "36/38", "Größe 36"). 1 to 64 characters, no control character; `shop_value` checks it, as the collector does.
 - **Sizes and lengths**: a variant's size is its item on the `size` axis; its length is its item on `length`, or else on `style`, where our catalog sells lengths (W27 L30).
 
 ## Protocol

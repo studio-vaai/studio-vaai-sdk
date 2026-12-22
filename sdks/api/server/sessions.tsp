@@ -21,7 +21,7 @@ namespace StudioVaaiServer {
     @doc("Identifies the session in later requests. It is not a credential. A session ends after 60 minutes without use.")
     sessionId: string;
 
-    @doc("When the session ends unless it is used again (UTC). Creating a body, setting a height and creating a try-on move it to 60 minutes later.")
+    @doc("When the session ends unless it is used again (UTC). Creating a body, setting a height, evaluating a product's sizes and creating a try-on move it to 60 minutes later.")
     expiresAt: utcDateTime;
   }
 

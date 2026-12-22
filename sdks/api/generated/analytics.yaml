@@ -293,7 +293,9 @@ components:
         - size
       properties:
         product-id:
-          $ref: '#/components/schemas/AnalyticsShopValue'
+          allOf:
+            - $ref: '#/components/schemas/AnalyticsShopValue'
+          description: "The product's ID: the `productId` the client API and the server API name the product by."
         size:
           $ref: '#/components/schemas/AnalyticsShopValue'
         length:
@@ -313,9 +315,10 @@ components:
       maxLength: 64
       pattern: ^[^\u0000-\u001F\u007F-\u009F]+$
       description: |-
-        A value the shop writes itself: a product ID, an entry point's label, a size or a length,
-        such as `shirt-1`, `product page`, `M`, `36/38` or `One Size`. Text of 1 to 64 characters,
-        without control characters such as line breaks or tabs.
+        Text of 1 to 64 characters, without control characters such as line breaks or tabs. An entry
+        point's label, a size and a length are the shop's own text, such as `product page`, `M`,
+        `36/38` or `One Size`. `product-id` is the product's ID: the `productId` the client API and
+        the server API name the product by.
     AnalyticsStep:
       type: string
       enum:
@@ -450,7 +453,9 @@ components:
           $ref: '#/components/schemas/AnalyticsVisitSeconds'
         data:
           $ref: '#/components/schemas/AnalyticsProductSize'
-      description: The shop's cart confirms the item. Use the visit while its page is still open.
+      description: |-
+        The shop's cart confirms the item. `product-id` is the product's `productId`, as the client API
+        and the server API name it. Use the visit while its page is still open.
       x-event-scope: either
       x-event-group: Cart and order
     CartRequested:
@@ -578,7 +583,9 @@ components:
           type: object
           properties:
             product-id:
-              $ref: '#/components/schemas/AnalyticsShopValue'
+              allOf:
+                - $ref: '#/components/schemas/AnalyticsShopValue'
+              description: "The product's ID: the `productId` the client API and the server API name the product by."
             entry:
               $ref: '#/components/schemas/AnalyticsShopValue'
           required:
@@ -1122,8 +1129,9 @@ components:
         data:
           $ref: '#/components/schemas/AnalyticsProductSize'
       description: |-
-        The shop confirms the order. Send one event per ordered product and size. Use the visit while
-        its page is still open.
+        The shop confirms the order. Send one event per ordered product and size. `product-id` is the
+        product's `productId`, as the client API and the server API name it. Use the visit while its
+        page is still open.
       x-event-scope: either
       x-event-group: Cart and order
     PhotoAcceptedEvent:
@@ -1448,6 +1456,10 @@ components:
         data:
           type: object
           properties:
+            product-id:
+              allOf:
+                - $ref: '#/components/schemas/AnalyticsShopValue'
+              description: 'The product evaluated: its ID, the `productId` the client API and the server API name the product by.'
             recommended-size:
               allOf:
                 - $ref: '#/components/schemas/AnalyticsShopValue'
@@ -1456,12 +1468,12 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/AnalyticsShopValue'
-              maxItems: 64
               description: The sizes our rules refuse to try on. Empty when none is refused.
             no-suitable-size:
               type: boolean
               description: '`true` when no size can be tried on.'
           required:
+            - product-id
             - refused-sizes
       description: The size evaluation arrives. Sizes are the shop's own size values.
       x-event-scope: visit
@@ -1831,7 +1843,9 @@ components:
           type: object
           properties:
             product-id:
-              $ref: '#/components/schemas/AnalyticsShopValue'
+              allOf:
+                - $ref: '#/components/schemas/AnalyticsShopValue'
+              description: "The product's ID: the `productId` the client API and the server API name the product by."
             entry:
               $ref: '#/components/schemas/AnalyticsShopValue'
           required:
