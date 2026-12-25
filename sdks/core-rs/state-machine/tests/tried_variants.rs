@@ -1,7 +1,7 @@
 //! Variants already tried on: the picker marks them, and choosing one shows
 //! its result at once, from the picker or from the storefront.
 
-mod common;
+use crate::common;
 
 use common::*;
 use state_machine::*;

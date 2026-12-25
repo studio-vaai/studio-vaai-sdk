@@ -1,5 +1,5 @@
 //! Display hints and result companions belong to the shared experience.
-mod common;
+use crate::common;
 use common::*;
 use state_machine::*;
 

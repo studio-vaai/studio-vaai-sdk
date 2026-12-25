@@ -1,7 +1,7 @@
 //! The default experience's policies: recommendation seeding and
 //! auto-start.
 
-mod common;
+use crate::common;
 
 use common::*;
 use state_machine::*;

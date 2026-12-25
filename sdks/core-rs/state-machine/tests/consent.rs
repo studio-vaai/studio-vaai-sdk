@@ -1,7 +1,7 @@
 //! Consent in the default experience: the flow keeps the shopper's answer
 //! and attests it when it creates the session, and a session implies it.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 

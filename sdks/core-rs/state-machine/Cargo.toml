@@ -5,6 +5,11 @@ edition = "2024"
 license = "MIT"
 publish = false
 description = "The try-on state machine: a headless domain engine, a default experience controller, and the ordered effect runtime they share"
+autotests = false
+
+[[test]]
+name = "all"
+path = "tests/all.rs"
 
 [features]
 # Exports the state machine through UniFFI: its records, enums, objects and

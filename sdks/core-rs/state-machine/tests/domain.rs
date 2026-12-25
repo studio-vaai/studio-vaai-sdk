@@ -1,6 +1,6 @@
 //! The domain engine on its own, without an experience or runtime.
 
-mod common;
+use crate::common;
 
 use common::*;
 use state_machine::domain::DomainEngine;

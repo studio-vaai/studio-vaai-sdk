@@ -1,6 +1,6 @@
 //! The default experience, driven through the runtime.
 
-mod common;
+use crate::common;
 
 use common::*;
 use state_machine::*;

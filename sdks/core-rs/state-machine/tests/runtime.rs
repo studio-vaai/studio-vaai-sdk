@@ -1,6 +1,6 @@
 //! The runtime: atomic composition, the single driver and ordered delivery.
 
-mod common;
+use crate::common;
 
 use common::*;
 use state_machine::*;

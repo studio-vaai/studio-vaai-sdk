@@ -1,7 +1,7 @@
 //! Every ordering of a bounded scenario, run on the actual reducer (not a
 //! second model): 7 actions, 5,040 orderings.
 
-mod common;
+use crate::common;
 
 use common::*;
 use state_machine::domain::DomainEngine;

@@ -2,7 +2,7 @@
 //! size along the size run that can be tried on, and its primary action
 //! selects that size and tries it on.
 
-mod common;
+use crate::common;
 
 use common::*;
 use state_machine::*;

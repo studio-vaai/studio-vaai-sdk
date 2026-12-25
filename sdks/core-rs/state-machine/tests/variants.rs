@@ -2,7 +2,7 @@
 //! choosing items, and size recommendations that keep chosen items and
 //! skip refused sizes.
 
-mod common;
+use crate::common;
 
 use common::*;
 use state_machine::*;
