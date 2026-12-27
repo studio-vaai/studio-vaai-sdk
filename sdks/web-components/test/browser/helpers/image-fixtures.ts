@@ -1,4 +1,4 @@
-export function jpegBytes(width: number, height: number): Uint8Array {
+function jpegBytes(width: number, height: number): Uint8Array {
   const bytes = new Uint8Array([
     255, 216, 255, 192, 0, 17, 8, 0, 0, 0, 0, 3, 1, 17, 0, 2, 17, 0, 3, 17, 0, 255, 217,
   ]);
@@ -10,6 +10,27 @@ export function jpegBytes(width: number, height: number): Uint8Array {
 
 export function jpeg(width: number, height: number): Blob {
   return new Blob([jpegBytes(width, height)], { type: "image/jpeg" });
+}
+/** The same JPEG with a 35 mm equivalent focal length in its Exif data. */
+export function jpegWithFocalLength(width: number, height: number, focalLength: number): Blob {
+  const tiff = new DataView(new ArrayBuffer(44));
+  const entry = (offset: number, tag: number, type: number, value: number) => {
+    tiff.setUint16(offset, tag, true);
+    tiff.setUint16(offset + 2, type, true);
+    tiff.setUint32(offset + 4, 1, true);
+    tiff.setUint32(offset + 8, value, true);
+  };
+  tiff.setUint16(0, 18761, true); // "II": little-endian.
+  tiff.setUint16(2, 42, true);
+  tiff.setUint32(4, 8, true);
+  tiff.setUint16(8, 1, true);
+  entry(10, 34665, 4, 26); // Where the Exif block starts.
+  tiff.setUint16(26, 1, true);
+  entry(28, 41989, 3, focalLength); // FocalLengthIn35mmFilm.
+  const exif = [...new TextEncoder().encode("Exif\0\0"), ...new Uint8Array(tiff.buffer)];
+  const segment = new Uint8Array([255, 225, 0, exif.length + 2, ...exif]);
+  const plain = jpegBytes(width, height);
+  return new Blob([plain.slice(0, 2), segment, plain.slice(2)], { type: "image/jpeg" });
 }
 function box(type: string, payload: Uint8Array): Uint8Array {
   const result = new Uint8Array(8 + payload.length);

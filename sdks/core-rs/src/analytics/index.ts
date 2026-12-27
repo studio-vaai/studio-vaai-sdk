@@ -184,8 +184,8 @@ export function createTryOnAnalytics(options: AnalyticsOptions): TryOnAnalytics 
 
 export interface TryOnAnalytics {
   /**
-   * Records the visits of a try-on experience, such as the one `<sv-try-on>` shows. Returns the
-   * unsubscribe.
+   * Records the visits of a try-on experience, such as the one `<sv-try-on-experience>` shows.
+   * Returns the unsubscribe.
    */
   observe: (source: AnalyticsSource) => () => void;
   entrypointImpression: (productId: string, entry: string) => void;

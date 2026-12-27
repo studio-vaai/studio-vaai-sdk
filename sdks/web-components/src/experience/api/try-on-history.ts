@@ -15,7 +15,7 @@ interface StoredHistory {
   tryOns: RememberedTryOn[];
 }
 
-/** The most try-ons kept per body: the domain keeps no more results than this either. */
+/** The most try-ons kept per body. */
 export const TRY_ON_HISTORY_LIMIT = 24;
 
 function storage(): Storage | undefined {

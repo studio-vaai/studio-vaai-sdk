@@ -103,7 +103,6 @@ pub(crate) struct DefaultController {
     selection: Selection,
     product_installation: Option<ProductInstallation>,
     product_active: bool,
-    /// The size recommendation the shopper dismissed.
     /// The main image, the followed request, and auto-start.
     presentation: Presentation,
     /// A message for the shopper, until a later step clears it.

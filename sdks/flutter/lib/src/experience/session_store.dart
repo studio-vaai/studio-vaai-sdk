@@ -196,7 +196,7 @@ typedef _History = ({String bodyId, List<RememberedTryOn> tryOns});
 final class TryOnHistory {
   TryOnHistory(this._store, this._key);
 
-  /// The most try-ons kept: the domain keeps no more results than this either.
+  /// The most try-ons kept.
   static const limit = 24;
 
   final TryOnSessionStore _store;

@@ -207,7 +207,7 @@ pub enum Rejection {
     // Size recommendation.
     /// The size recommendation is not shown on this screen.
     SizeRecommendationUnavailable,
-    /// There is no size recommendation to dismiss.
+    /// There is no recommended size to select.
     NoSizeRecommendation,
 
     // Presentation.

@@ -29,14 +29,14 @@ impl Operations {
         }
     }
 
-    /// Registers an operation: running at once, or queued until the engine
-    /// starts it.
     /// An identifier for work the host did before this runtime, such as a
     /// restored try-on: no operation is registered under it.
     pub fn next_id(&mut self) -> Result<OperationId, Rejection> {
         self.ids.next()
     }
 
+    /// Registers an operation: running at once, or queued until the engine
+    /// starts it.
     pub fn register(
         &mut self,
         job: Job,

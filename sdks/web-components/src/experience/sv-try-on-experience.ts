@@ -132,6 +132,8 @@ export interface SvTryOnExperienceProps {
  * @fires {CustomEvent<TryOnExperienceEventMap["sv-try-on-picker-failed"]>} sv-try-on-picker-failed - The photo picker failed.
  * @fires {CustomEvent<TryOnExperienceEventMap["sv-try-on-camera-failed"]>} sv-try-on-camera-failed - Camera access or the live stream failed.
  * @fires {CustomEvent<TryOnExperienceEventMap["sv-try-on-capture-failed"]>} sv-try-on-capture-failed - The camera could not capture a frame.
+ * @fires {CustomEvent<TryOnExperienceEventMap["sv-try-on-operation-slow"]>} sv-try-on-operation-slow - A photo or try-on is still running at its slow threshold.
+ * @fires {CustomEvent<TryOnExperienceEventMap["sv-try-on-operation-deadline"]>} sv-try-on-operation-deadline - A photo or try-on is still running at its deadline.
  * @fires {CustomEvent<TryOnExperienceEventMap["sv-try-on-operation-uncertain"]>} sv-try-on-operation-uncertain - The outcome of an outstanding operation could not be confirmed.
  * @fires {CustomEvent<TryOnExperienceEventMap["sv-try-on-variant-changed"]>} sv-try-on-variant-changed - The draft selection changed or became available.
  * @fires {CustomEvent<TryOnExperienceEventMap["sv-try-on-requested"]>} sv-try-on-requested - The flow admitted a try-on request.

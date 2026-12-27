@@ -21,9 +21,6 @@ class ImageInputError extends Error {
 }
 
 export function imageInputByteSize(image: ImageInput): number {
-  if (image.type === "bytes") {
-    return image.data.byteLength;
-  }
   if (image.type === "blob") {
     return image.blob.size;
   }

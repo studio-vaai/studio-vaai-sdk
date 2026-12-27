@@ -1,9 +1,9 @@
 //! The platform bindings of the studio vaai SDK core.
 //!
 //! One implementation, compiled into every SDK, all from the same UniFFI
-//! annotations: Swift and Kotlin bindings from uniffi-bindgen, and
-//! TypeScript for the web (WebAssembly) and React Native from
-//! uniffi-bindgen-react-native.
+//! annotations: Swift and Kotlin bindings from uniffi-bindgen, Dart bindings
+//! from uniffi-dart, and TypeScript for the web (WebAssembly) and React Native
+//! from uniffi-bindgen-react-native.
 //!
 //! Each subdomain of the core is one module here; its logic lives in a
 //! plain-Rust crate beside this one where it has no platform code:

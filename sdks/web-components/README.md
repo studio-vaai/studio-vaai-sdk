@@ -1,10 +1,8 @@
 # @studio-vaai/web-components
 
-Draft. The studio vaai try-on UI rebuilt as framework-free custom elements with
+The studio vaai try-on UI as framework-free custom elements with
 [Lit](https://lit.dev). Framework packages
-(`@studio-vaai/react`, …) become thin wrappers around these elements.
-
-Not published yet (`"private": true`).
+(`@studio-vaai/react`, …) are thin wrappers around these elements.
 
 ## Use
 
@@ -124,8 +122,8 @@ to the camera without changing state. Logic, message mapping, and composition st
 under `src/screens/sv-photo-capture-screen.ts` and `src/screens/photo-capture/`.
 
 `sv-photo-upload-rejected-screen` renders the rejected photo and a single inline error above
-upload/guide actions. Its four inputs are `photoSrc`, `photoCrop`, `error`, and `busy`; the host
-handles guide navigation and photo selection through `sv-photo-upload-rejected-action`.
+upload/guide actions. The host handles guide navigation and photo selection through
+`sv-photo-upload-rejected-action`.
 
 `sv-height-setting-screen` composes the photo and existing height input, requesting
 `heightCm` changes and confirm/upload actions. The host must supply the initial height;

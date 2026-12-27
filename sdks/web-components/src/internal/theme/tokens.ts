@@ -19,8 +19,8 @@ import { mixOklab, mixSrgb, withAlpha } from "./color.js";
  * that spec come both the CSS `color-mix()` formula and, through the JS in `color.ts`, the
  * concrete fallback for browsers without `color-mix()`. The defaults are shadcn's Neutral theme.
  *
- * Sizes are multiples of `--sv-root` (the visitor's text size, never the shop's `rem`). Until
- * `sv-try-on` registers it, the fallback is `1rem`.
+ * Sizes are multiples of `--sv-root`, the text size. It defaults to `1rem`, the page's root
+ * font size.
  */
 
 /**
@@ -149,7 +149,7 @@ export type SvFixedColor = keyof typeof SV_FIXED_COLORS;
 
 /**
  * Public size tokens with their defaults, as written in the CSS. Two inputs set every size:
- * `root`, the text size (the visitor's, once `sv-try-on` registers it), and `density`, a plain
+ * `root`, the text size (`1rem` unless the shop sets it), and `density`, a plain
  * number that scales all padding and gaps (1 is the default, 0.9 tighter, 1.1 roomier). Control
  * heights follow from both: a button is its label's line height plus padding, so it grows with
  * the text and with density, and no height is set on its own. `density` is unitless on purpose:

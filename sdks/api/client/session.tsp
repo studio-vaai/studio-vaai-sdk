@@ -208,7 +208,7 @@ namespace StudioVaai {
     @operationId("refreshCookieSession")
     @summary("Refresh a cookie session")
     @useAuth(SessionCookieAuth)
-    @doc("Replace the current cookie session credential and extend the session. Send the shop client key and session cookie with credentials included, a registered Origin, and no Authorization header. Cookie preparation is not required. Returns expiry metadata and sets a replacement HttpOnly session cookie without exposing the credential in JSON. The previous credential becomes invalid. Bearer credentials are not accepted on this endpoint.")
+    @doc("Replace the current cookie session credential and renew its 30-day limit. Refreshing does not count as use and does not move the session's inactivity end. Send the shop client key and session cookie with credentials included, a registered Origin, and no Authorization header. Cookie preparation is not required. Returns expiry metadata and sets a replacement HttpOnly session cookie without exposing the credential in JSON. The previous credential becomes invalid. Bearer credentials are not accepted on this endpoint.")
     refreshCookieSession(...ApiVersionHeader, ...ClientApiKeyHeader):
       | {
           ...NoStoreResponseHeaders;
@@ -227,7 +227,7 @@ namespace StudioVaai {
     @operationId("refreshBearerSession")
     @summary("Refresh a bearer session")
     @useAuth(BearerAuth)
-    @doc("Replace the current bearer session token and extend the session. Send the shop client key and Authorization: Bearer <session_token> with credentials omitted. Returns the replacement token in JSON and does not set a session cookie. The previous credential becomes invalid. Cookie credentials are not accepted on this endpoint.")
+    @doc("Replace the current bearer session token and renew its 30-day limit. Refreshing does not count as use and does not move the session's inactivity end. Send the shop client key and Authorization: Bearer <session_token> with credentials omitted. Returns the replacement token in JSON and does not set a session cookie. The previous credential becomes invalid. Cookie credentials are not accepted on this endpoint.")
     refreshBearerSession(...ApiVersionHeader, ...ClientApiKeyHeader):
       | {
           ...NoStoreResponseHeaders;

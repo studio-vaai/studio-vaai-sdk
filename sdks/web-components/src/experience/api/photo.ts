@@ -22,7 +22,7 @@ export async function processPhoto(
       image instanceof File
         ? { type: "file" as const, file: image }
         : { type: "blob" as const, blob: image };
-    prepared = await prepareImageForUpload(input, undefined, signal);
+    prepared = await prepareImageForUpload(input, signal);
   } catch {
     return failed(signal.aborted ? BackendError.Unavailable : BackendError.InvalidRequest);
   }

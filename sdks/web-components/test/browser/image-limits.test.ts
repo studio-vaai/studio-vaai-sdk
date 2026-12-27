@@ -48,16 +48,13 @@ describe("photo input admission", () => {
     vi.unstubAllGlobals();
   });
 
-  it("rejects compressed large dimensions before pixel decoding or trusting metadata overrides", async () => {
+  it("rejects compressed large dimensions before pixel decoding", async () => {
     const decode = vi.fn<() => void>();
     vi.stubGlobal("createImageBitmap", decode);
     vi.stubGlobal("document", {});
-    await expect(
-      prepareImageForUpload(
-        { type: "blob", blob: jpeg(16_385, 1) },
-        { originalWidth: 1, originalHeight: 1 },
-      ),
-    ).rejects.toThrow("dimensions");
+    await expect(prepareImageForUpload({ type: "blob", blob: jpeg(16_385, 1) })).rejects.toThrow(
+      "dimensions",
+    );
     expect(decode).not.toHaveBeenCalled();
     await expect(inspectImageHeader(heif(16_384, 16_384))).rejects.toThrow("dimensions");
   });

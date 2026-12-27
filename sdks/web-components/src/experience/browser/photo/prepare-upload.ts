@@ -49,7 +49,6 @@ interface DownscaleResult {
  */
 export async function prepareImageForUpload(
   image: ImageInput,
-  override?: ImageMetadataInput,
   signal?: AbortSignal,
 ): Promise<PreparedUpload> {
   signal?.throwIfAborted();
@@ -62,7 +61,7 @@ export async function prepareImageForUpload(
   if (image.type === "file") {
     filename = image.file.name;
   }
-  const imageMetadata = override ?? (await readCameraMetadata(original, signal));
+  const imageMetadata = await readCameraMetadata(original, signal);
   // Unknown or incomplete headers go to the isolated server decoder, not a
   // client pixel decoder whose allocation could precede dimension checks.
   let downscaled: DownscaleResult | undefined;
@@ -70,9 +69,8 @@ export async function prepareImageForUpload(
     downscaled = await downscaleForUpload(original, filename, signal);
   }
   signal?.throwIfAborted();
-  // The decoded upload dims are authoritative whenever we could decode — they
-  // describe the bytes we actually send, overriding any caller-supplied value.
-  // Undecodable (Node / unknown format) keeps the caller's fields untouched.
+  // The decoded dims describe the bytes we actually send. An undecodable image
+  // (Node / unknown format) gets none.
   const enriched =
     imageMetadata && downscaled
       ? { ...imageMetadata, uploadedWidth: downscaled.width, uploadedHeight: downscaled.height }
