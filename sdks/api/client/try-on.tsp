@@ -60,44 +60,44 @@ namespace StudioVaai {
   model TryOnSizeRejectedResponse
     is NoStoreProblemResponse<422, TryOnGarmentTooSmall | TryOnGarmentTooLarge>;
 
-  @doc("Coming soon: fit assessment for one size-chart measurement, including garment and shopper measurements and the resulting fit category.")
+  @doc("Coming soon: how one girth or length of the garment fits the shopper, with the measurements it was judged by and the resulting fit category.")
   @extension("x-coming-soon", true)
   model FitCheck {
-    @doc("Size-chart measurement identifier, such as `chest_width`.")
+    @doc("Stable key of what is measured: `ease.<zone>` for a girth (zones `chest`, `underbust`, `waist`, `mid_hip`, `hip`, `thigh`, `knee`, `calf`), or `cuff`, `hem`, `shoulder_seam`, `crotch_vertical_ease`, `band_position` or `torso_length`.")
     pointId: string;
 
-    @doc("The brand-authored column label (e.g. `\"Chest Width\"`).")
+    @doc("English name of the measurement, such as `Chest`, `High hip`, `Sleeve` or `Rise`. It is not the size chart's column label.")
     label: string;
 
     @doc("Body measurement identifier for display and icon mapping: `chest` | `waist` | `hip` | `bottom` | `total_length` | `sleeve_length` | `shoulder_width` | `inseam` | `other`.")
     dimension: string;
 
-    @doc("Garment circumference for this size, in millimetres.")
+    @doc("For a girth (`ease.*`), the garment's approximate girth in millimetres, less the room for clothes worn under it, such as a shirt under a jacket. For a length, where the garment ends or sits, as a signed distance in millimetres from the body point it is judged against: positive past that point or, for `band_position`, above it.")
     garmentMm: float64;
 
-    @doc("Matching shopper body circumference, in millimetres.")
+    @doc("For a girth, the shopper's girth at that zone, in millimetres. For a length, the value of `garmentMm` from which `easeMm` is counted, often `0`; it is not a body measurement.")
     bodyMm: float64;
 
-    @doc("Garment circumference minus body circumference, in millimetres. Negative values indicate that the garment is smaller than the body.")
+    @doc("`garmentMm` minus `bodyMm`, in millimetres. For a girth, negative means the garment is smaller than the body with the clothes worn under it. The intended range of a length can lie on one side of `0`, so use `fit` to tell whether the length is right.")
     easeMm: float64;
 
-    @doc("Distance from the intended fit, normalized by the fit tolerance. `0` is the intended fit; `-1` and `1` mark the boundaries of the intended range.")
+    @doc("Distance from the intended fit, normalized by the fit tolerance. For a girth, `0` is the intended fit, and `-1` and `1` mark the boundaries of the intended range. For a length this need not hold, so use `fit` instead.")
     easeNorm: float64;
 
-    @doc("Offset of the intended-fit range on the fit scale, in the same units as `easeNorm`. Positive values indicate a looser or longer intended fit.")
+    @doc("Always `0`.")
     idealShiftNorm: float64;
 
-    @doc("Uncertainty of the intended-fit estimate, in the same units as `easeNorm`. Larger values indicate greater uncertainty.")
+    @doc("Estimated error of `easeMm`, in the same units as `easeNorm`.")
     intentSigmaNorm: float64;
 
-    @doc("Fit category: `too_small` | `runs_tight` | `ideal` | `runs_loose` | `too_loose`.")
+    @doc("Fit category: `too_small` | `runs_tight` | `ideal` | `runs_loose` | `too_loose`. For a length, small and tight mean short, and loose means long; for `band_position`, they mean low and high.")
     fit: string;
 
     @doc("English explanation of this measurement. Use `fit` to provide your own localized text.")
     sentence: string;
   }
 
-  @doc("Coming soon: one ranked size suggestion from the brand size chart, best first.")
+  @doc("Coming soon: one size of the ranking and how it fits.")
   @extension("x-coming-soon", true)
   model SizeRecommendation {
     @doc("This size on every axis it is sold by, in your shop's own ids (for example `{ size: \"M\" }`, or `{ size: \"32\", style: \"32\" }` for waist × length). Colorway is not part of a size.")
@@ -106,7 +106,7 @@ namespace StudioVaai {
     @doc("1-based rank; `1` is the best fit.")
     rank: int32;
 
-    @doc("Human-readable rationale, e.g. `\"Chest fits with +32 cm ease — oversized as intended\"`.")
+    @doc("Human-readable rationale, e.g. `\"Chest fits with +32 cm ease — as designed\"`.")
     rationale: string;
 
     @doc("Fit category for this size: `too_small` | `runs_tight` | `ideal` | `runs_loose` | `too_loose`.")
@@ -115,14 +115,14 @@ namespace StudioVaai {
     @doc("Fit-match score from 0 to 100. Higher values indicate a closer match to the product's intended fit.")
     fitMatch: int32;
 
-    @doc("Fit assessments for the available circumference measurements, in size-chart order.")
+    @doc("One check for each girth and length the fit judged for this size, not in size-chart order. Empty when the size was refused before its fit was read.")
     fitChecks: FitCheck[];
 
     @doc("Present when a try-on in this size would be rejected as `too_small` or `too_large`. Use this to mark unavailable try-on sizes before submitting a request.")
     gate?: "too_small" | "too_large";
   }
 
-  @doc("Coming soon: size recommendations for a body and product. Includes the best available size and a ranked breakdown of all size-chart entries.")
+  @doc("Coming soon: size recommendations for a body and product. Includes the best available size and a ranked breakdown of every size whose fit was judged.")
   @extension("x-coming-soon", true)
   model RecommendedSize {
     @doc("The body revision used to compute this recommendation.")
@@ -130,7 +130,7 @@ namespace StudioVaai {
     @doc("Best available size for the shopper, in your shop's own ids. Absent when no size is eligible for try-on; show a no-suitable-size state instead of selecting a size automatically.")
     recommendedForeignIds?: Record<string>;
 
-    @doc("The size-chart entries your shop sells, ranked best first. Empty when no size chart is available. For products with multiple variant axes, each entry describes one published combination.")
+    @doc("Every size your shop sells whose fit was judged, ranked best first. Never empty: without such a size, the request fails with `recommendation-unavailable`. For products with multiple variant axes, each entry describes one published combination.")
     recommendations: SizeRecommendation[];
   }
 
@@ -276,7 +276,7 @@ namespace StudioVaai {
       @query
       bodyId: string,
 
-      @doc("The body revision to judge, from `createBody` or `setBodyHeight`. Omit to use the current revision.")
+      @doc("The body revision to judge, from `setBodyHeight` with `returnRevision` or from `listBodies`. Omit to use the current revision.")
       @query
       bodyRevisionId?: string,
 

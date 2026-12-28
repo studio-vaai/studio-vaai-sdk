@@ -185,7 +185,8 @@ sv-button {
   height on its own.
 - **Radius:** `--sv-radius` scales every corner. `--sv-button-radius` sets the buttons' corners
   alone and follows `--sv-radius` until set, e.g. `9999px` for pill buttons beside square cards.
-- **Dark:** `svAppearanceStyle("dark")` returns the public properties for the dark appearance.
+- **Dark:** set the appearance in the UI context: `ui.configure({ appearance: "dark" })`, or
+  `createUiContext({ appearance: "dark" }).attach(root)` for one mount (see [UI context](#ui-context)).
 
 ## Develop
 

@@ -19,7 +19,7 @@ With Node 26 and pnpm (`corepack enable`):
 
 ```sh
 pnpm install
-pnpm generate   # the OpenAPI documents, and the TypeScript generated from them
+pnpm generate   # the OpenAPI documents and the Rust client
 pnpm build
 pnpm typecheck
 pnpm lint

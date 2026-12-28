@@ -58,15 +58,27 @@ export function showModal(dialog: HTMLDialogElement): boolean {
 /** Counts each dialog's exits, so an exit that was overtaken by a reopen doesn't close it. */
 const exits = new WeakMap<HTMLDialogElement, number>();
 
-const closing = new WeakSet<HTMLDialogElement>();
+/** Counts each dialog's own `close()` calls whose `close` event has not arrived yet. */
+const ownCloses = new WeakMap<HTMLDialogElement, number>();
 
 /**
- * Whether this `close` event comes from our own `close()`. Browsers fire `close` in a later
- * task, so the mark stays until the event arrives and is consumed here. Anything else is a
- * close the browser forced.
+ * Whether this `close` event comes from our own `close()`. Browsers fire one for each call, in
+ * a later task, so each call is counted until its event arrives and is consumed here. Anything
+ * else is a close the browser forced.
  */
 export function consumeOwnClose(dialog: HTMLDialogElement): boolean {
-  return closing.delete(dialog);
+  const pending = ownCloses.get(dialog) ?? 0;
+  if (pending === 0) {
+    return false;
+  }
+  ownCloses.set(dialog, pending - 1);
+  return true;
+}
+
+function closeOwn(dialog: HTMLDialogElement): void {
+  ownCloses.set(dialog, (ownCloses.get(dialog) ?? 0) + 1);
+  dialog.close();
+  unlockPageScroll();
 }
 
 /**
@@ -106,9 +118,7 @@ async function closeAfterExit(dialog: HTMLDialogElement, exit: number): Promise<
     return;
   }
   delete dialog.dataset["closing"];
-  closing.add(dialog);
-  dialog.close();
-  unlockPageScroll();
+  closeOwn(dialog);
 }
 
 /** Close at once, without the exit: the element left the document. */
@@ -117,9 +127,7 @@ export function closeNow(dialog: HTMLDialogElement): void {
     return;
   }
   delete dialog.dataset["closing"];
-  closing.add(dialog);
-  dialog.close();
-  unlockPageScroll();
+  closeOwn(dialog);
 }
 
 /** Whether a click landed outside the dialog's box, which is where its `::backdrop` is. */

@@ -1328,7 +1328,7 @@ paths:
         - name: bodyRevisionId
           in: query
           required: false
-          description: The body revision to judge, from `createBody` or `setBodyHeight`. Omit to use the current revision.
+          description: The body revision to judge, from `setBodyHeight` with `returnRevision` or from `listBodies`. Omit to use the current revision.
           schema:
             type: string
           explode: false
@@ -2923,44 +2923,44 @@ components:
       properties:
         pointId:
           type: string
-          description: Size-chart measurement identifier, such as `chest_width`.
+          description: 'Stable key of what is measured: `ease.<zone>` for a girth (zones `chest`, `underbust`, `waist`, `mid_hip`, `hip`, `thigh`, `knee`, `calf`), or `cuff`, `hem`, `shoulder_seam`, `crotch_vertical_ease`, `band_position` or `torso_length`.'
         label:
           type: string
-          description: The brand-authored column label (e.g. `"Chest Width"`).
+          description: English name of the measurement, such as `Chest`, `High hip`, `Sleeve` or `Rise`. It is not the size chart's column label.
         dimension:
           type: string
           description: 'Body measurement identifier for display and icon mapping: `chest` | `waist` | `hip` | `bottom` | `total_length` | `sleeve_length` | `shoulder_width` | `inseam` | `other`.'
         garmentMm:
           type: number
           format: double
-          description: Garment circumference for this size, in millimetres.
+          description: "For a girth (`ease.*`), the garment's approximate girth in millimetres, less the room for clothes worn under it, such as a shirt under a jacket. For a length, where the garment ends or sits, as a signed distance in millimetres from the body point it is judged against: positive past that point or, for `band_position`, above it."
         bodyMm:
           type: number
           format: double
-          description: Matching shopper body circumference, in millimetres.
+          description: For a girth, the shopper's girth at that zone, in millimetres. For a length, the value of `garmentMm` from which `easeMm` is counted, often `0`; it is not a body measurement.
         easeMm:
           type: number
           format: double
-          description: Garment circumference minus body circumference, in millimetres. Negative values indicate that the garment is smaller than the body.
+          description: '`garmentMm` minus `bodyMm`, in millimetres. For a girth, negative means the garment is smaller than the body with the clothes worn under it. The intended range of a length can lie on one side of `0`, so use `fit` to tell whether the length is right.'
         easeNorm:
           type: number
           format: double
-          description: Distance from the intended fit, normalized by the fit tolerance. `0` is the intended fit; `-1` and `1` mark the boundaries of the intended range.
+          description: Distance from the intended fit, normalized by the fit tolerance. For a girth, `0` is the intended fit, and `-1` and `1` mark the boundaries of the intended range. For a length this need not hold, so use `fit` instead.
         idealShiftNorm:
           type: number
           format: double
-          description: Offset of the intended-fit range on the fit scale, in the same units as `easeNorm`. Positive values indicate a looser or longer intended fit.
+          description: Always `0`.
         intentSigmaNorm:
           type: number
           format: double
-          description: Uncertainty of the intended-fit estimate, in the same units as `easeNorm`. Larger values indicate greater uncertainty.
+          description: Estimated error of `easeMm`, in the same units as `easeNorm`.
         fit:
           type: string
-          description: 'Fit category: `too_small` | `runs_tight` | `ideal` | `runs_loose` | `too_loose`.'
+          description: 'Fit category: `too_small` | `runs_tight` | `ideal` | `runs_loose` | `too_loose`. For a length, small and tight mean short, and loose means long; for `band_position`, they mean low and high.'
         sentence:
           type: string
           description: English explanation of this measurement. Use `fit` to provide your own localized text.
-      description: 'Coming soon: fit assessment for one size-chart measurement, including garment and shopper measurements and the resulting fit category.'
+      description: 'Coming soon: how one girth or length of the garment fits the shopper, with the measurements it was judged by and the resulting fit category.'
       x-coming-soon: true
     HealthStatus:
       type: object
@@ -3375,8 +3375,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SizeRecommendation'
-          description: The size-chart entries your shop sells, ranked best first. Empty when no size chart is available. For products with multiple variant axes, each entry describes one published combination.
-      description: 'Coming soon: size recommendations for a body and product. Includes the best available size and a ranked breakdown of all size-chart entries.'
+          description: 'Every size your shop sells whose fit was judged, ranked best first. Never empty: without such a size, the request fails with `recommendation-unavailable`. For products with multiple variant axes, each entry describes one published combination.'
+      description: 'Coming soon: size recommendations for a body and product. Includes the best available size and a ranked breakdown of every size whose fit was judged.'
       x-coming-soon: true
     ServiceUnavailableProblem:
       type: object
@@ -3546,7 +3546,7 @@ components:
           description: 1-based rank; `1` is the best fit.
         rationale:
           type: string
-          description: Human-readable rationale, e.g. `"Chest fits with +32 cm ease — oversized as intended"`.
+          description: Human-readable rationale, e.g. `"Chest fits with +32 cm ease — as designed"`.
         fit:
           type: string
           description: 'Fit category for this size: `too_small` | `runs_tight` | `ideal` | `runs_loose` | `too_loose`.'
@@ -3558,14 +3558,14 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FitCheck'
-          description: Fit assessments for the available circumference measurements, in size-chart order.
+          description: One check for each girth and length the fit judged for this size, not in size-chart order. Empty when the size was refused before its fit was read.
         gate:
           type: string
           enum:
             - too_small
             - too_large
           description: Present when a try-on in this size would be rejected as `too_small` or `too_large`. Use this to mark unavailable try-on sizes before submitting a request.
-      description: 'Coming soon: one ranked size suggestion from the brand size chart, best first.'
+      description: 'Coming soon: one size of the ranking and how it fits.'
       x-coming-soon: true
     SizeRecommendationUnavailableProblem:
       type: object

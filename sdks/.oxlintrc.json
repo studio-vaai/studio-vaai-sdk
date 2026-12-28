@@ -178,12 +178,6 @@
       }
     },
     {
-      "files": ["**/ui/**/*.tsx"],
-      "rules": {
-        "import/no-namespace": "off"
-      }
-    },
-    {
       // The Custom Elements Manifest config drives the analyzer's untyped plugin API (TypeScript
       // AST nodes and manifest objects arrive as `any`), so the type-aware rules see nothing but
       // `any` there. Scoped to this one build config.

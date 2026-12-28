@@ -63,7 +63,8 @@ interface Drag {
  * ask. Elements marked `data-sv-swipe` work as drag handles.
  *
  * While open it sits above everything on the page, the page behind can't be scrolled or
- * reached, and focus stays inside; on close, focus returns to where it was.
+ * reached, and focus stays inside; on close, focus returns to where it was, unless the element
+ * was moved in the page while open.
  *
  * @slot - The content. It fills the box and can query its width as `@container sv-dialog`.
  * @fires sv-dismiss - The shopper asked to close; `detail.reason` says how.
@@ -246,6 +247,10 @@ export class SvDialog extends SvElement implements SvDialogProps {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    // Leaving the page closed the native dialog; the next update shows it again.
+    if (this.hasUpdated) {
+      this.requestUpdate("open", false);
+    }
     // Absent in some test DOMs; `auto` then means the dialog.
     if (typeof globalThis.matchMedia === "function") {
       this.#wide = globalThis.matchMedia(WIDE_QUERY);

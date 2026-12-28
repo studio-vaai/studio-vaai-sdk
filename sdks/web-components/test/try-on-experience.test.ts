@@ -1008,6 +1008,7 @@ describe("web try-on experience", () => {
       document.body.append(element);
       const dialog = await rendered(element, "sv-dialog");
       expect(dialog.open).toBe(true);
+      expect(dialog.shadowRoot?.querySelector("dialog")?.open).toBe(true);
       expect(experience.view.presence.foreground).toBe(true);
       expect(picker.shadowRoot?.textContent).toContain("Recommended");
       expect(events.filter(({ type }) => type === "sv-try-on-step-changed")).toHaveLength(

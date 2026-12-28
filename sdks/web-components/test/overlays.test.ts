@@ -22,6 +22,15 @@ function stubClose(this: HTMLDialogElement): void {
   void Promise.resolve().then(() => this.dispatchEvent(new Event("close")));
 }
 
+/** Like `stubClose`, but `close` comes from a timer, after the renders already under way. */
+function stubCloseByTimer(this: HTMLDialogElement): void {
+  if (!this.hasAttribute("open")) {
+    return;
+  }
+  this.removeAttribute("open");
+  void delay(0).then(() => this.dispatchEvent(new Event("close")));
+}
+
 /** jsdom has no `matchMedia`; `wide` stands for a viewport of 48em or more. */
 function stubViewport(wide: boolean): void {
   vi.stubGlobal(
@@ -59,6 +68,17 @@ async function mountAlert(): Promise<SvAlertDialog> {
   el.confirmLabel = "Retake photo";
   el.cancelLabel = "Keep this photo";
   document.body.append(el);
+  await el.updateComplete;
+  return el;
+}
+
+async function mountOpenDialog(): Promise<SvDialog> {
+  return await mountDialog({ open: "" });
+}
+
+async function mountOpenAlert(): Promise<SvAlertDialog> {
+  const el = await mountAlert();
+  el.open = true;
   await el.updateComplete;
   return el;
 }
@@ -117,6 +137,42 @@ describe("overlays", () => {
   afterEach(() => {
     document.body.replaceChildren();
     document.documentElement.removeAttribute("style");
+  });
+
+  describe.each([
+    { name: "sv-dialog", mount: mountOpenDialog, request: "sv-dismiss" },
+    { name: "sv-alert-dialog", mount: mountOpenAlert, request: "sv-cancel" },
+  ])("$name moved in the page", ({ mount, request }) => {
+    it("shows the native dialog again", async () => {
+      const el = await mount();
+      const requested = vi.fn<() => void>();
+      el.addEventListener(request, requested);
+      const parent = document.createElement("div");
+      document.body.append(parent);
+      parent.append(el);
+      await el.updateComplete;
+      await settle();
+      expect(panel(el).open).toBe(true);
+      expect(document.documentElement.style.overflow).toBe("hidden");
+      expect(requested).not.toHaveBeenCalled();
+    });
+
+    it("knows its own closes when moved again before the first `close` event", async () => {
+      const el = await mount();
+      panel(el).close = stubCloseByTimer;
+      const requested = vi.fn<() => void>();
+      el.addEventListener(request, requested);
+      const parent = document.createElement("div");
+      document.body.append(parent);
+      parent.append(el);
+      await el.updateComplete;
+      document.body.append(el);
+      await el.updateComplete;
+      await settle();
+      expect(panel(el).open).toBe(true);
+      expect(document.documentElement.style.overflow).toBe("hidden");
+      expect(requested).not.toHaveBeenCalled();
+    });
   });
 
   describe("sv-dialog", () => {

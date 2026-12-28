@@ -165,6 +165,14 @@ export class SvAlertDialog extends SvElement implements SvAlertDialogProps {
     return this.renderRoot.querySelector("dialog");
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // Leaving the page closed the native dialog; the next update shows it again.
+    if (this.hasUpdated) {
+      this.requestUpdate("open", false);
+    }
+  }
+
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     const dialog = this.#dialog;

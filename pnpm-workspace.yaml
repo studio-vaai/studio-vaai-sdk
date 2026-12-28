@@ -17,10 +17,8 @@ overrides:
 # changes; no release-age cooldown on top.
 minimumReleaseAge: 0
 
-# Install scripts that may run: esbuild's fetches its binary; exifreader's
-# custom-bundle hook stays off.
+# Install scripts that may run: esbuild's fetches its binary.
 allowBuilds:
   esbuild: true
-  exifreader: false
   # Its postinstall is only needed when the bundle analyzer scans dependencies.
   rs-module-lexer: false

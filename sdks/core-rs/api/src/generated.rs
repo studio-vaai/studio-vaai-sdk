@@ -1690,38 +1690,38 @@ impl crate::runtime::WireModel for TryOnNotFoundProblem {
     const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[("kind", TryOnNotFoundProblemKind::KNOWN)];
 }
 
-/// Coming soon: fit assessment for one size-chart measurement, including garment and shopper measurements and the resulting fit category.
+/// Coming soon: how one girth or length of the garment fits the shopper, with the measurements it was judged by and the resulting fit category.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct FitCheck {
-    /// Size-chart measurement identifier, such as `chest_width`.
+    /// Stable key of what is measured: `ease.<zone>` for a girth (zones `chest`, `underbust`, `waist`, `mid_hip`, `hip`, `thigh`, `knee`, `calf`), or `cuff`, `hem`, `shoulder_seam`, `crotch_vertical_ease`, `band_position` or `torso_length`.
     #[serde(rename = "pointId")]
     pub point_id: String,
-    /// The brand-authored column label (e.g. `"Chest Width"`).
+    /// English name of the measurement, such as `Chest`, `High hip`, `Sleeve` or `Rise`. It is not the size chart's column label.
     #[serde(rename = "label")]
     pub label: String,
     /// Body measurement identifier for display and icon mapping: `chest` | `waist` | `hip` | `bottom` | `total_length` | `sleeve_length` | `shoulder_width` | `inseam` | `other`.
     #[serde(rename = "dimension")]
     pub dimension: String,
-    /// Garment circumference for this size, in millimetres.
+    /// For a girth (`ease.*`), the garment's approximate girth in millimetres, less the room for clothes worn under it, such as a shirt under a jacket. For a length, where the garment ends or sits, as a signed distance in millimetres from the body point it is judged against: positive past that point or, for `band_position`, above it.
     #[serde(rename = "garmentMm")]
     pub garment_mm: f64,
-    /// Matching shopper body circumference, in millimetres.
+    /// For a girth, the shopper's girth at that zone, in millimetres. For a length, the value of `garmentMm` from which `easeMm` is counted, often `0`; it is not a body measurement.
     #[serde(rename = "bodyMm")]
     pub body_mm: f64,
-    /// Garment circumference minus body circumference, in millimetres. Negative values indicate that the garment is smaller than the body.
+    /// `garmentMm` minus `bodyMm`, in millimetres. For a girth, negative means the garment is smaller than the body with the clothes worn under it. The intended range of a length can lie on one side of `0`, so use `fit` to tell whether the length is right.
     #[serde(rename = "easeMm")]
     pub ease_mm: f64,
-    /// Distance from the intended fit, normalized by the fit tolerance. `0` is the intended fit; `-1` and `1` mark the boundaries of the intended range.
+    /// Distance from the intended fit, normalized by the fit tolerance. For a girth, `0` is the intended fit, and `-1` and `1` mark the boundaries of the intended range. For a length this need not hold, so use `fit` instead.
     #[serde(rename = "easeNorm")]
     pub ease_norm: f64,
-    /// Offset of the intended-fit range on the fit scale, in the same units as `easeNorm`. Positive values indicate a looser or longer intended fit.
+    /// Always `0`.
     #[serde(rename = "idealShiftNorm")]
     pub ideal_shift_norm: f64,
-    /// Uncertainty of the intended-fit estimate, in the same units as `easeNorm`. Larger values indicate greater uncertainty.
+    /// Estimated error of `easeMm`, in the same units as `easeNorm`.
     #[serde(rename = "intentSigmaNorm")]
     pub intent_sigma_norm: f64,
-    /// Fit category: `too_small` | `runs_tight` | `ideal` | `runs_loose` | `too_loose`.
+    /// Fit category: `too_small` | `runs_tight` | `ideal` | `runs_loose` | `too_loose`. For a length, small and tight mean short, and loose means long; for `band_position`, they mean low and high.
     #[serde(rename = "fit")]
     pub fit: String,
     /// English explanation of this measurement. Use `fit` to provide your own localized text.
@@ -1779,7 +1779,7 @@ impl<'de> serde::Deserialize<'de> for SizeRecommendationGate {
     }
 }
 
-/// Coming soon: one ranked size suggestion from the brand size chart, best first.
+/// Coming soon: one size of the ranking and how it fits.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct SizeRecommendation {
@@ -1789,7 +1789,7 @@ pub struct SizeRecommendation {
     /// 1-based rank; `1` is the best fit.
     #[serde(rename = "rank")]
     pub rank: i32,
-    /// Human-readable rationale, e.g. `"Chest fits with +32 cm ease — oversized as intended"`.
+    /// Human-readable rationale, e.g. `"Chest fits with +32 cm ease — as designed"`.
     #[serde(rename = "rationale")]
     pub rationale: String,
     /// Fit category for this size: `too_small` | `runs_tight` | `ideal` | `runs_loose` | `too_loose`.
@@ -1798,7 +1798,7 @@ pub struct SizeRecommendation {
     /// Fit-match score from 0 to 100. Higher values indicate a closer match to the product's intended fit.
     #[serde(rename = "fitMatch")]
     pub fit_match: i32,
-    /// Fit assessments for the available circumference measurements, in size-chart order.
+    /// One check for each girth and length the fit judged for this size, not in size-chart order. Empty when the size was refused before its fit was read.
     #[serde(rename = "fitChecks")]
     pub fit_checks: Vec<FitCheck>,
     /// Present when a try-on in this size would be rejected as `too_small` or `too_large`. Use this to mark unavailable try-on sizes before submitting a request.
@@ -1812,7 +1812,7 @@ impl crate::runtime::WireModel for SizeRecommendation {
     const LITERAL_UNIONS: &'static [(&'static str, &'static [&'static str])] = &[("gate", SizeRecommendationGate::KNOWN)];
 }
 
-/// Coming soon: size recommendations for a body and product. Includes the best available size and a ranked breakdown of all size-chart entries.
+/// Coming soon: size recommendations for a body and product. Includes the best available size and a ranked breakdown of every size whose fit was judged.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct RecommendedSize {
@@ -1824,7 +1824,7 @@ pub struct RecommendedSize {
     #[serde(rename = "recommendedForeignIds", default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "uniffi", uniffi(default))]
     pub recommended_foreign_ids: Option<std::collections::HashMap<String, String>>,
-    /// The size-chart entries your shop sells, ranked best first. Empty when no size chart is available. For products with multiple variant axes, each entry describes one published combination.
+    /// Every size your shop sells whose fit was judged, ranked best first. Never empty: without such a size, the request fails with `recommendation-unavailable`. For products with multiple variant axes, each entry describes one published combination.
     #[serde(rename = "recommendations")]
     pub recommendations: Vec<SizeRecommendation>,
 }
