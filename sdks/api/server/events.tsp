@@ -108,19 +108,19 @@ namespace StudioVaaiServer {
     events: ReportedEvent[];
   }
 
-  @doc("An event that was accepted but not recorded, and why.")
+  @doc("An accepted event that studio vaai leaves out, and why.")
   model IgnoredEvent {
     @doc("The event's `id`.")
     @format("uuid")
     id: string;
 
-    @doc("`recorded-by-studio-vaai`: studio vaai records this step itself. `analytics-objection`: the shopper objected to analytics visits.")
+    @doc("`recorded-by-studio-vaai`: studio vaai handles this step itself and doesn't need the shop's event. `analytics-objection`: the shopper objected to analytics visits.")
     reason: "recorded-by-studio-vaai" | "analytics-objection";
   }
 
   @doc("The events were accepted.")
   model ReportedEvents {
-    @doc("The accepted events that are not recorded. Empty when every event is recorded.")
+    @doc("The accepted events that studio vaai leaves out, each with the reason. The others are not kept yet either, so an empty list doesn't mean that they were kept.")
     ignored: IgnoredEvent[];
   }
 
@@ -131,7 +131,7 @@ namespace StudioVaaiServer {
     @route("/events")
     @operationId("reportEvents")
     @summary("Report events")
-    @doc("Report steps the shop saw, such as a cart item or an order. One invalid event refuses the whole request, and so does an event whose `name` the list doesn't have. Fields the list doesn't name are dropped. Reporting doesn't extend the session.")
+    @doc("Report steps the shop saw, such as a cart item or an order. One invalid event refuses the whole request, and so does an event whose `name` the list doesn't have. Fields the list doesn't name are dropped. Reporting doesn't extend the session. The events are checked and accepted, but not kept yet, so they don't appear in the admin's Analytics. You can send them already.")
     reportEvents(...ApiVersionHeader, @body body: ReportEventsBody):
       | {
           ...NoStoreResponseHeaders;

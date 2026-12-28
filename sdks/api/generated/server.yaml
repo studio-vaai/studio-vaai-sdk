@@ -176,7 +176,7 @@ paths:
     post:
       operationId: reportEvents
       summary: Report events
-      description: Report steps the shop saw, such as a cart item or an order. One invalid event refuses the whole request, and so does an event whose `name` the list doesn't have. Fields the list doesn't name are dropped. Reporting doesn't extend the session.
+      description: Report steps the shop saw, such as a cart item or an order. One invalid event refuses the whole request, and so does an event whose `name` the list doesn't have. Fields the list doesn't name are dropped. Reporting doesn't extend the session. The events are checked and accepted, but not kept yet, so they don't appear in the admin's Analytics. You can send them already.
       parameters:
         - $ref: '#/components/parameters/ApiVersionHeader'
       responses:
@@ -2590,8 +2590,8 @@ components:
           enum:
             - recorded-by-studio-vaai
             - analytics-objection
-          description: '`recorded-by-studio-vaai`: studio vaai records this step itself. `analytics-objection`: the shopper objected to analytics visits.'
-      description: An event that was accepted but not recorded, and why.
+          description: "`recorded-by-studio-vaai`: studio vaai handles this step itself and doesn't need the shop's event. `analytics-objection`: the shopper objected to analytics visits."
+      description: An accepted event that studio vaai leaves out, and why.
     ImageMetadata:
       type: object
       required:
@@ -3151,7 +3151,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/IgnoredEvent'
-          description: The accepted events that are not recorded. Empty when every event is recorded.
+          description: The accepted events that studio vaai leaves out, each with the reason. The others are not kept yet either, so an empty list doesn't mean that they were kept.
       description: The events were accepted.
     SecretKeyProblem:
       type: object
