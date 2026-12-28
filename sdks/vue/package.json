@@ -29,7 +29,7 @@
     "@studio-vaai/web-components": "workspace:*"
   },
   "devDependencies": {
-    "vite": "^8.3.6",
+    "vite": "^8.3.7",
     "vue": "3.0.0"
   },
   "peerDependencies": {
